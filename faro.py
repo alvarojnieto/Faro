@@ -9,15 +9,18 @@ import duckdb
 
 RAIZ = pathlib.Path(__file__).parent
 REGLAS = RAIZ / "reglas"
-CONTRATOS = RAIZ / "data" / "secop2_contratos_caldas.parquet"
+DATOS = RAIZ / "data"
 
 
-def conectar(contratos=CONTRATOS):
-    """Conexión con las tablas de referencia. Con contratos=None, la tabla `contratos` la crea quien llama (pruebas)."""
+def conectar(datos=DATOS):
+    """Conexión con referencias/*.csv como tablas. Con datos=None, las tablas de SECOP las crea quien llama (pruebas)."""
     con = duckdb.connect()
-    con.execute(f"CREATE TABLE smmlv AS SELECT * FROM read_csv('{(RAIZ / 'referencias' / 'smmlv.csv').as_posix()}')")
-    if contratos:
-        con.execute(f"CREATE VIEW contratos AS SELECT * FROM '{pathlib.Path(contratos).as_posix()}'")
+    for csv in (RAIZ / "referencias").glob("*.csv"):
+        con.execute(f"CREATE TABLE {csv.stem} AS SELECT * FROM read_csv('{csv.as_posix()}')")
+    if datos:
+        for tabla in ("contratos", "procesos"):
+            parquet = pathlib.Path(datos) / f"secop2_{tabla}_caldas.parquet"
+            con.execute(f"CREATE VIEW {tabla} AS SELECT * FROM '{parquet.as_posix()}'")
     return con
 
 
@@ -30,5 +33,5 @@ if __name__ == "__main__":
     con = conectar()
     for archivo in sorted(REGLAS.glob("*.sql")):
         resultado = ejecutar(con, archivo.stem)
-        print(f"\n## {archivo.stem}: {len(resultado.fetchall())} contratos")
+        print(f"\n## {archivo.stem}: {len(resultado.fetchall())} resultados")
         resultado.limit(10).show(max_width=200)
