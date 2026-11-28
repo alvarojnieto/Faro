@@ -18,13 +18,13 @@ Requiere [uv](https://docs.astral.sh/uv/).
 
 ```
 uv run descargar.py   # descarga contratos y procesos de SECOP II de Caldas a data/*.parquet (no se suben al repo)
-uv run faro.py        # ejecuta todas las reglas de reglas/*.sql
+uv run faro.py        # ejecuta las reglas y escribe la priorización en data/priorizacion.csv
 uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 ```
 
 ## Estructura
 
-- `reglas/`: una regla por archivo `.sql`. Cada una devuelve los contratos marcados y una columna `porque` con la explicación.
+- `reglas/`: una regla por archivo `.sql`. Cada una devuelve primero el id (`id_del_portafolio` o `id_contrato`) y una columna `porque` con la explicación. La primera línea declara el tipo: `-- Tipo: alerta` o `-- Tipo: calidad de datos` (una prueba lo exige).
 - `referencias/`: tablas de apoyo (SMMLV por año, modalidades competitivas). Cada `.csv` se carga como tabla con el mismo nombre.
 - `tests/`: cada regla se prueba con casos que deben marcarse y casos que no.
 
@@ -48,6 +48,19 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 1. **Versión 1** (plazo medido con la fila adjudicada): al armar la muestra de revisión, los días calculados no cuadraban con las fechas. SECOP crea la fila de "Presentación de oferta" justo antes del cierre (en un caso de Corpocaldas, 1 hora antes, cuando el proceso llevaba 22 días publicado). Todas las alertas de procesos con varias fases eran falsas.
 2. **Versión 2** (plazo desde la primera publicación de cualquier fase): se revisaron a mano 20 procesos en SECOP II. Las fechas de los datos abiertos coinciden con SECOP, pero en procesos con varias fases el plazo real para ofertar empieza en el **acto de apertura**, no en el proyecto de pliego. Resultado: la medición era correcta en **4 de 4** procesos de una fase y en **0 de 16** con varias fases (que daban de 8 a 23 días cuando el plazo real era de 2 a 8).
 3. **Versión 3** (actual): solo procesos de una fase. La fecha de apertura no está en los datos abiertos, solo en el cronograma de la página de cada proceso, que está protegida por CAPTCHA.
+
+## Priorización
+
+`priorizar()` en `faro.py` junta las alertas por proceso, saca los procesos con errores de datos (un error en un contrato saca el proceso del que salió) y ordena por número de alertas y por valor. Cada fila trae qué alertas tiene, el `porque` de cada una y el enlace a SECOP II.
+
+| | Procesos |
+|---|---|
+| Con alguna alerta | 4.717 |
+| Excluidos por errores de datos | 28 |
+| **En la priorización** | **4.689** |
+| Con 2 alertas (`unico_oferente` + `plazo_corto`) | 226, todos de mínima cuantía |
+
+El Municipio de La Dorada concentra 110 de los 226 procesos con 2 alertas (49%). Eso sugiere una práctica de la entidad más que casos aislados, y apunta a mirar las alertas también agregadas por entidad.
 
 ## Revisión manual
 
@@ -77,7 +90,7 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 ## Siguientes pasos
 
 1. Revisar a mano una muestra de los 226 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
-2. Excluir de las alertas los procesos y contratos con errores de datos, y combinar las alertas en una priorización explicable.
+2. Vista por entidad: proporción de procesos con alertas frente al total de cada entidad (La Dorada concentra la mitad de los casos con 2 alertas).
 3. Alerta candidata: 159 contratos cuyo inicio es más de 30 días anterior a la firma (ejecutar antes de firmar es irregular). Antes de escribirla, revisar a mano si es un error de digitación o una práctica real.
 4. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 

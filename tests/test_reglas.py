@@ -1,6 +1,6 @@
 import pytest
 
-from faro import conectar, ejecutar
+from faro import conectar, ejecutar, priorizar, reglas, tipo
 
 
 @pytest.fixture
@@ -9,11 +9,11 @@ def con():
     con.execute("""CREATE TABLE contratos (
         id_contrato VARCHAR, nombre_entidad VARCHAR, modalidad_de_contratacion VARCHAR, tipo_de_contrato VARCHAR,
         valor_del_contrato DOUBLE, fecha_de_firma TIMESTAMP, fecha_de_inicio_del_contrato TIMESTAMP,
-        fecha_de_fin_del_contrato TIMESTAMP)""")
+        fecha_de_fin_del_contrato TIMESTAMP, proceso_de_compra VARCHAR)""")
     con.execute("""CREATE TABLE procesos (
         id_del_portafolio VARCHAR, entidad VARCHAR, modalidad_de_contratacion VARCHAR, adjudicado VARCHAR,
         proveedores_unicos_con BIGINT, valor_total_adjudicacion DOUBLE,
-        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP)""")
+        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR)""")
     return con
 
 
@@ -126,3 +126,26 @@ def test_plazo_corto(con):
         ("sin_cierre", "E", mc, "Si", 1, 1e6, "2026-01-01", None),
         ("no_adjudicado", "E", mc, "No", 1, 1e6, "2026-01-01", "2026-01-02"),
     ) == {"un_dia"}
+
+
+def test_todas_las_reglas_declaran_tipo():
+    assert {tipo(regla) for regla in reglas()} == {"alerta", "calidad"}
+
+
+def test_priorizar(con):
+    mc = "Mínima cuantía"
+    con.executemany(f"INSERT INTO {PROCESO} VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
+        *[(f"normal_{i}", "E", mc, "Si", 2, 1e6, "2026-01-01", "2026-01-11") for i in range(19)],
+        ("dos_alertas", "E", mc, "Si", 1, 5e6, "2026-01-01", "2026-01-02"),
+        ("una_alerta", "E", mc, "Si", 1, 9e6, "2026-01-01", "2026-01-11"),
+        # Tendría dos alertas, pero uno de sus contratos termina antes de empezar: error de datos, se excluye.
+        ("con_error", "E", mc, "Si", 1, 7e6, "2026-01-01", "2026-01-02"),
+    ])
+    con.execute("""INSERT INTO contratos (id_contrato, proceso_de_compra, fecha_de_inicio_del_contrato,
+        fecha_de_fin_del_contrato) VALUES ('c1', 'con_error', '2026-06-01', '2026-01-01'),
+        ('c2', NULL, '2026-06-01', '2026-01-01')""")  # un error sin proceso no debe vaciar la priorización
+    filas = priorizar(con).fetchall()
+    assert [(f[0], f[4], f[5]) for f in filas] == [
+        ("dos_alertas", 2, "plazo_corto, unico_oferente"),
+        ("una_alerta", 1, "unico_oferente"),
+    ]
