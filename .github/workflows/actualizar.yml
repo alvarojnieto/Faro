@@ -1,0 +1,38 @@
+name: Actualizar datos
+
+# Cada lunes descarga SECOP II de Caldas, recalcula las alertas y publica el sitio (docs/, servido por GitHub Pages).
+# Si algo falla (descarga, pruebas, referencias sin el año nuevo), no se publica nada.
+on:
+  schedule:
+    - cron: "0 11 * * 1"  # lunes 06:00 hora de Colombia
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run pytest -q
+      - run: uv run descargar.py
+      - run: uv run faro.py
+      - name: Publicar si los datos cambiaron
+        run: |
+          if git diff --quiet -- docs/priorizacion.json docs/entidades.json; then
+            echo "Sin cambios en los datos; no se publica."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          git commit -m "Actualización semanal de datos ($(date -u +%Y-%m-%d))"
+          git push

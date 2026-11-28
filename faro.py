@@ -34,6 +34,19 @@ def reglas():
     return [archivo.stem for archivo in sorted(REGLAS.glob("*.sql"))]
 
 
+def verificar_referencias(con):
+    """Falla si los datos traen un año que referencias/ no cubre: las reglas lo ignorarían sin avisar."""
+    ultimo = con.sql("""SELECT max(anio) FROM (
+        SELECT year(fecha_de_firma) AS anio FROM contratos
+        UNION ALL SELECT year(fecha_de_publicacion_del) FROM procesos)""").fetchone()[0]
+    faltan = [nombre for nombre, cubre in (
+        ("smmlv.csv", con.sql("SELECT max(anio) FROM smmlv").fetchone()[0]),
+        ("festivos.csv", con.sql("SELECT max(year(fecha)) FROM festivos").fetchone()[0]),
+    ) if ultimo is not None and cubre < ultimo]
+    if faltan:
+        raise SystemExit(f"Los datos llegan a {ultimo}, pero {', '.join(faltan)} no cubre ese año: agréguelo en referencias/.")
+
+
 def tipo(regla):
     """'alerta' o 'calidad', según la primera línea de la regla."""
     primera = (REGLAS / f"{regla}.sql").read_text(encoding="utf-8").splitlines()[0]
@@ -130,6 +143,7 @@ def por_entidad(con, minimo=20):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # la consola de Windows usa cp1252 y no imprime los bordes de la tabla
     con = conectar()
+    verificar_referencias(con)
     for regla in reglas():
         print(f"## {regla} ({tipo(regla)}): {len(ejecutar(con, regla).fetchall())} resultados")
     priorizacion = priorizar(con)

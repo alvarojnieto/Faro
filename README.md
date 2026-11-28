@@ -24,6 +24,8 @@ uv run faro.py        # ejecuta las reglas y escribe data/priorizacion.csv y dat
 uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 ```
 
+El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica el sitio solo si los datos cambiaron. También se puede correr a mano desde la pestaña Actions.
+
 ## Estructura
 
 - `reglas/`: una regla por archivo `.sql`. Cada una devuelve primero el id (`id_del_portafolio` o `id_contrato`) y una columna `porque` con la explicación. La primera línea declara el tipo: `-- Tipo: alerta` o `-- Tipo: calidad de datos` (una prueba lo exige).
@@ -154,9 +156,8 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Workflow de GitHub Actions que descargue, recalcule y publique el sitio cada semana.
-2. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete: sin él, las reglas que dependen del salario mínimo ignoran los contratos de 2027.
-3. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
+1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
+2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
 

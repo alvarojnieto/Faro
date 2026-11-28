@@ -1,6 +1,6 @@
 import pytest
 
-from faro import conectar, ejecutar, por_entidad, priorizar, reglas, tipo
+from faro import conectar, ejecutar, por_entidad, priorizar, reglas, tipo, verificar_referencias
 
 
 @pytest.fixture
@@ -229,3 +229,11 @@ def test_junto_al_tope_mismo_ganador(con):
     filas = ejecutar(con, "junto_al_tope_mismo_ganador").fetchall()
     assert {f[0] for f in filas} == {"x_marzo_1", "x_marzo_20"}
     assert "97% del tope de mínima cuantía de la entidad (28 SMMLV)" in dict((f[0], f[4]) for f in filas)["x_marzo_1"]
+
+
+def test_verificar_referencias(con):
+    con.execute("INSERT INTO contratos (id_contrato, fecha_de_firma) VALUES ('hoy', '2026-06-01')")
+    verificar_referencias(con)  # 2026 está cubierto: no falla
+    con.execute("INSERT INTO contratos (id_contrato, fecha_de_firma) VALUES ('futuro', '2031-01-15')")
+    with pytest.raises(SystemExit, match="smmlv.csv, festivos.csv no cubre"):
+        verificar_referencias(con)
