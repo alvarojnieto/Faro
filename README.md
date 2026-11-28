@@ -95,6 +95,26 @@ El patrón típico es publicar entre las 6 y las 8 de la noche y cerrar a las 8 
 
 [revision/muestra_plazo_corto.csv](revision/muestra_plazo_corto.csv) tiene la muestra de 20 procesos de la versión 2 de `plazo_corto`, con la revisión hecha el 2026-11-27 en las columnas `revision_*` (fechas de publicación y cierre en SECOP II, si el plazo calculado es correcto, y el plazo real desde la apertura). `uv run revision/muestra.py` generó la muestra: está estratificada por modalidad y es reproducible (ordenada por hash del id). Se niega a sobrescribir una muestra ya revisada.
 
+### Procesos con 2 alertas
+
+[revision/muestra_dos_alertas.csv](revision/muestra_dos_alertas.csv): 20 de los 216 procesos con `unico_oferente` + `plazo_corto` (10 de La Dorada y 10 de otras entidades, generados con `uv run revision/muestra_dos_alertas.py`), revisados en SECOP II el 2026-11-27. No incluye nombres de proveedores: muchos son personas naturales.
+
+- **Las alertas describen bien los procesos.** Fechas de publicación y cierre coinciden en 20 de 20 (con diferencias de minutos entre la hora programada y la registrada). Un solo oferente se confirmó en 16; en 4 la página no permitió contarlos, y ninguno lo contradijo.
+- **El patrón es publicar de noche o antes de un fin de semana.** 16 de 20 se publicaron después de las 6 p. m. (varios entre las 11 p. m. y la medianoche) y cerraron a las 8 o 9 a. m. del día hábil siguiente al siguiente; otros 2 iban de viernes en la tarde a lunes.
+- **Son compras pequeñas y variadas**: implementos deportivos, vestuario, lavado de vehículos, logística de eventos, transporte escolar rural, alquiler de un sitio campestre. En Villamaría los 4 casos son contratos de personal para Centros de Desarrollo Infantil, publicados un jueves en la noche con cierre el lunes.
+- **La página de SECOP no basta para decir si hay algo irregular.** Muestra la convocatoria, no si el ganador estaba definido de antemano.
+
+Lo que sí mostró el cruce con los contratos (cifras agregadas, sin nombres):
+
+| Mínima cuantía | Procesos | Ganadores distintos | % de los 5 que más ganan | Máx. de un ganador |
+|---|---|---|---|---|
+| **La Dorada, con 2 alertas** | 101 | 28 | **49,5%** | **15** |
+| La Dorada, sin 2 alertas | 257 | 106 | 30,4% | 22 |
+| Resto de Caldas, con 2 alertas | 115 | 101 | 10,4% | 3 |
+| Resto de Caldas, sin 2 alertas | 9.219 | 2.564 | 6,8% | 179 |
+
+En La Dorada, la mitad de los procesos con plazo corto y un solo oferente los ganaron 5 proveedores. En el resto de Caldas esos procesos están repartidos entre casi tantos ganadores como procesos. Es decir: en La Dorada el plazo corto con un solo oferente coincide con ganadores recurrentes; en el resto de Caldas, no.
+
 Lección de esta primera regla: con el tope legal estricto (100 SMMLV) salían 51 contratos, pero 48 lo superaban solo entre 1,0 y 1,5 veces, que es lo que se explica por las adiciones legales de hasta el 50%. Una regla ingenua habría marcado 48 falsos positivos.
 
 Lo mismo pasó con `proceso_cierre_antes_de_publicar`: sobre todos los procesos salían 105, pero casi todos eran contratación directa (con ofertas), donde la entidad puede publicar después de recibir la oferta. Limitada a modalidades competitivas quedan 4. En los datos, lo que parece un error a veces es solo cómo funciona una modalidad.
@@ -122,7 +142,7 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Revisar a mano una muestra de los 216 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
+1. Alerta `ganador_recurrente`: el mismo proveedor gana muchos procesos de un solo oferente en la misma entidad (bandera roja de Open Contracting). La alerta va sobre el proceso y la entidad, sin publicar el nombre del proveedor.
 2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
