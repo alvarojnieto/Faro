@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faro · Contratación en Caldas</title>
+<meta name="description" content="Alertas explicables sobre la contratación pública en Caldas (SECOP II). Señala procesos para revisar; no acusa.">
+<style>
+  :root {
+    --fondo: #fbfaf7; --superficie: #ffffff; --texto: #1d1d1b; --suave: #5f5e5a; --borde: #e3e1da;
+    --acento: #b4540f; --acento-suave: #fbeee2; --enlace: #1f5fa8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #161614; --superficie: #1f1f1c; --texto: #ecebe6; --suave: #a8a69f; --borde: #34332f;
+            --acento: #f0a35e; --acento-suave: #3a2a1c; --enlace: #8bb8ec; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 2rem; }
+  h2 { margin: 40px 0 8px; font-size: 1.35rem; }
+  p { margin: 0 0 12px; }
+  .bajada { color: var(--suave); margin-bottom: 20px; }
+  .aviso { background: var(--acento-suave); border-left: 4px solid var(--acento); padding: 12px 16px; border-radius: 6px; margin-bottom: 8px; }
+  .aviso ul { margin: 6px 0 0; padding-left: 20px; }
+  .meta { color: var(--suave); font-size: .9rem; }
+  .tabla { width: 100%; overflow-x: auto; background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--superficie); font-weight: 600; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 12px 0; }
+  label { display: flex; flex-direction: column; font-size: .85rem; color: var(--suave); gap: 4px; }
+  label { max-width: 100%; }
+  select, input { max-width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: var(--superficie); color: var(--texto); }
+  .etiqueta { display: inline-block; font-size: .78rem; padding: 1px 7px; margin: 0 4px 4px 0; border-radius: 999px; background: var(--acento-suave); color: var(--texto); border: 1px solid var(--borde); white-space: nowrap; }
+  ul.porque { margin: 0; padding-left: 18px; color: var(--suave); }
+  a { color: var(--enlace); }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--borde); background: var(--superficie); color: var(--texto); cursor: pointer; margin-top: 12px; }
+  footer { margin-top: 48px; color: var(--suave); font-size: .9rem; }
+  /* En pantallas angostas, cada proceso es una tarjeta: la tabla de 5 columnas no cabe. */
+  @media (max-width: 700px) {
+    #tabla-procesos thead { display: none; }
+    #tabla-procesos tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+    #tabla-procesos td { display: block; border: 0; padding: 2px 12px; text-align: left; }
+    #tabla-procesos td:first-child { font-weight: 600; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Faro</h1>
+  <p class="bajada">Alertas explicables sobre la contratación pública en Caldas, con datos abiertos de SECOP II.</p>
+
+  <div class="aviso" role="note">
+    <strong>Una alerta no es una acusación.</strong> Faro señala procesos con características que vale la pena revisar y explica por qué.
+    <ul>
+      <li>Ninguna alerta prueba corrupción ni incumplimiento legal; muchas tendrán explicaciones legítimas.</li>
+      <li>Se señalan procesos y entidades, no personas: no se publican nombres de proveedores.</li>
+      <li>Los procesos con errores evidentes en los datos se excluyen.</li>
+    </ul>
+  </div>
+  <p class="meta" id="meta"></p>
+
+  <h2>Por entidad</h2>
+  <p>Proporción de los procesos competitivos adjudicados de cada entidad que tienen alertas, frente a todo Caldas. Solo entidades con 20 procesos o más.</p>
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Entidad</th><th class="num">Procesos</th><th class="num">Con 2 alertas o más</th><th class="num">Con alguna alerta</th></tr></thead>
+      <tbody id="entidades"></tbody>
+    </table>
+  </div>
+
+  <h2>Procesos con alertas</h2>
+  <p>Ordenados por número de alertas y valor. Cada uno trae el porqué y el enlace al proceso en SECOP II.</p>
+  <div class="filtros">
+    <label>Entidad <select id="f-entidad"><option value="">Todas</option></select></label>
+    <label>Mínimo de alertas
+      <select id="f-alertas"><option value="1">1 o más</option><option value="2" selected>2 o más</option><option value="3">3 o más</option><option value="4">4</option></select>
+    </label>
+    <label>Alerta <select id="f-regla"><option value="">Cualquiera</option></select></label>
+  </div>
+  <p class="meta" id="conteo"></p>
+  <div class="tabla">
+    <table id="tabla-procesos">
+      <thead><tr><th>Entidad</th><th>Modalidad</th><th class="num">Valor</th><th>Alertas y por qué</th><th>SECOP II</th></tr></thead>
+      <tbody id="procesos"></tbody>
+    </table>
+  </div>
+  <button id="mas" hidden>Mostrar más</button>
+
+  <footer>
+    Método, reglas y limitaciones en el <a href="https://github.com/alvarojnieto/Faro">repositorio del proyecto</a>.
+    Fuentes: <a href="https://www.datos.gov.co/d/jbjy-vk9h">contratos</a> y <a href="https://www.datos.gov.co/d/p6dx-8zbt">procesos</a> de SECOP II (datos.gov.co).
+  </footer>
+</main>
+<script>
+const NOMBRES = {
+  unico_oferente: "Un solo oferente",
+  plazo_corto: "Plazo corto",
+  ganador_recurrente: "Ganador recurrente",
+  junto_al_tope_mismo_ganador: "Junto al tope, mismo ganador",
+};
+const PAGINA = 100;
+const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+const pct = (x) => (100 * x).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + " %";
+
+function celda(fila, texto, clase) {
+  const td = document.createElement("td");
+  if (clase) td.className = clase;
+  td.textContent = texto;
+  fila.appendChild(td);
+  return td;
+}
+
+let procesos = [], visibles = PAGINA;
+
+function filtrados() {
+  const entidad = document.getElementById("f-entidad").value;
+  const minimo = Number(document.getElementById("f-alertas").value);
+  const regla = document.getElementById("f-regla").value;
+  return procesos.filter((p) => p.n_alertas >= minimo && (!entidad || p.entidad === entidad) &&
+                                 (!regla || p.alertas.split(", ").includes(regla)));
+}
+
+function pintarProcesos() {
+  const lista = filtrados();
+  const cuerpo = document.getElementById("procesos");
+  cuerpo.replaceChildren();
+  for (const p of lista.slice(0, visibles)) {
+    const fila = document.createElement("tr");
+    celda(fila, p.entidad);
+    celda(fila, p.modalidad);
+    celda(fila, p.valor == null ? "—" : pesos.format(p.valor), "num");
+    const td = celda(fila, "");
+    for (const a of p.alertas.split(", ")) {
+      const span = document.createElement("span");
+      span.className = "etiqueta";
+      span.textContent = NOMBRES[a] || a;
+      td.appendChild(span);
+    }
+    const ul = document.createElement("ul");
+    ul.className = "porque";
+    for (const motivo of p.porque.split(" | ")) {
+      const li = document.createElement("li");
+      li.textContent = motivo;
+      ul.appendChild(li);
+    }
+    td.appendChild(ul);
+    const tdEnlace = celda(fila, "");
+    if (p.enlace && p.enlace.startsWith("https://community.secop.gov.co/")) {
+      const a = document.createElement("a");
+      a.href = p.enlace;
+      a.textContent = "Ver proceso";
+      a.rel = "noopener";
+      a.target = "_blank";
+      tdEnlace.appendChild(a);
+    }
+    cuerpo.appendChild(fila);
+  }
+  document.getElementById("conteo").textContent =
+    `${lista.length.toLocaleString("es-CO")} procesos; mostrando ${Math.min(visibles, lista.length).toLocaleString("es-CO")}.`;
+  document.getElementById("mas").hidden = visibles >= lista.length;
+}
+
+async function cargar() {
+  const [meta, entidades, prior] = await Promise.all(
+    ["meta.json", "entidades.json", "priorizacion.json"].map((f) => fetch(f).then((r) => r.json())));
+  procesos = prior;
+  document.getElementById("meta").textContent = `Datos generados el ${meta.generado}.`;
+
+  const cuerpo = document.getElementById("entidades");
+  for (const e of entidades) {
+    const fila = document.createElement("tr");
+    celda(fila, e.entidad);
+    celda(fila, e.procesos.toLocaleString("es-CO"), "num");
+    celda(fila, pct(e.tasa_2_alertas), "num");
+    celda(fila, pct(e.tasa), "num");
+    fila.title = e.porque;
+    cuerpo.appendChild(fila);
+  }
+
+  const selEntidad = document.getElementById("f-entidad");
+  for (const nombre of [...new Set(prior.map((p) => p.entidad))].sort((a, b) => a.localeCompare(b, "es"))) {
+    selEntidad.appendChild(new Option(nombre, nombre));
+  }
+  const selRegla = document.getElementById("f-regla");
+  for (const [clave, nombre] of Object.entries(NOMBRES)) selRegla.appendChild(new Option(nombre, clave));
+
+  for (const id of ["f-entidad", "f-alertas", "f-regla"]) {
+    document.getElementById(id).addEventListener("change", () => { visibles = PAGINA; pintarProcesos(); });
+  }
+  document.getElementById("mas").addEventListener("click", () => { visibles += PAGINA; pintarProcesos(); });
+  pintarProcesos();
+}
+
+cargar().catch((err) => {
+  document.getElementById("conteo").textContent = "No se pudieron cargar los datos: " + err.message;
+});
+</script>
+</body>
+</html>

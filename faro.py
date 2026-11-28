@@ -1,7 +1,9 @@
 """Ejecuta las reglas de reglas/*.sql y arma la priorización de procesos con alertas.
 
-Uso: uv run faro.py   (escribe data/priorizacion.csv y data/entidades.csv)
+Uso: uv run faro.py   (escribe data/priorizacion.csv, data/entidades.csv y los datos del sitio en docs/)
 """
+import datetime
+import json
 import pathlib
 import sys
 
@@ -68,7 +70,7 @@ def priorizar(con):
             max(p.valor_total_adjudicacion) AS valor,
             count(DISTINCT a.regla) AS n_alertas,
             string_agg(DISTINCT a.regla, ', ' ORDER BY a.regla) AS alertas,
-            string_agg(DISTINCT a.porque, '; ' ORDER BY a.porque) AS porque,
+            string_agg(DISTINCT a.porque, ' | ' ORDER BY a.porque) AS porque,
             any_value(p.urlproceso) AS enlace
         FROM alertas a
         ANTI JOIN errores e ON a.id_del_portafolio = e.id
@@ -140,3 +142,12 @@ if __name__ == "__main__":
     entidades.write_csv(str(DATOS / "entidades.csv"))
     print(f"\n## Por entidad (20 procesos o más): {len(entidades.fetchall())} entidades -> {DATOS / 'entidades.csv'}")
     entidades.select("entidad, procesos, con_alerta, con_2_alertas, tasa, tasa_2_alertas").limit(10).show(max_width=200)
+
+    # Datos del sitio público (docs/, servido por GitHub Pages). No incluyen nombres de proveedores.
+    SITIO = RAIZ / "docs"
+    priorizacion.create_view("sitio_priorizacion")
+    entidades.create_view("sitio_entidades")
+    for vista in ("priorizacion", "entidades"):
+        con.execute(f"COPY sitio_{vista} TO '{(SITIO / f'{vista}.json').as_posix()}' (FORMAT json, ARRAY true)")
+    (SITIO / "meta.json").write_text(json.dumps({"generado": datetime.date.today().isoformat()}), encoding="utf-8")
+    print(f"\n## Sitio: datos escritos en {SITIO}")

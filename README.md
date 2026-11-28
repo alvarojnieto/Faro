@@ -26,6 +26,7 @@ uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 
 - `reglas/`: una regla por archivo `.sql`. Cada una devuelve primero el id (`id_del_portafolio` o `id_contrato`) y una columna `porque` con la explicación. La primera línea declara el tipo: `-- Tipo: alerta` o `-- Tipo: calidad de datos` (una prueba lo exige).
 - `referencias/`: tablas de apoyo (SMMLV por año, modalidades competitivas). Cada `.csv` se carga como tabla con el mismo nombre.
+- `docs/`: sitio público estático (`index.html` sin dependencias, más los JSON que escribe `faro.py`). Sin nombres de proveedores. Para verlo: `python -m http.server --directory docs` y abrir http://localhost:8000.
 - `tests/`: cada regla se prueba con casos que deben marcarse y casos que no.
 
 ## Reglas
@@ -151,7 +152,7 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Sitio público estático (GitHub Pages) con la priorización y la vista por entidad, actualizado por GitHub Actions.
+1. Publicar el sitio: GitHub Pages necesita que el repositorio sea público (o una cuenta de pago), y publicar alertas con nombres de entidades es una decisión que hay que tomar a conciencia. Después, un workflow de GitHub Actions que descargue, recalcule y publique cada semana.
 2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
