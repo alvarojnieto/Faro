@@ -1,6 +1,6 @@
-"""Descarga los contratos SECOP II de Caldas desde datos.gov.co a data/secop2_contratos_caldas.csv.
+"""Descarga los contratos SECOP II de Caldas desde datos.gov.co a data/secop2_contratos_caldas.parquet.
 
-Uso: python descargar.py
+Uso: uv run descargar.py
 """
 import csv
 import io
@@ -8,6 +8,8 @@ import json
 import pathlib
 import urllib.parse
 import urllib.request
+
+import duckdb
 
 URL = "https://www.datos.gov.co/resource/jbjy-vk9h"
 FILTRO = "departamento='Caldas'"
@@ -50,7 +52,12 @@ def main():
                 filas += 1
             print(f"{filas}/{total}")
     assert filas == total, f"Se esperaban {total} filas y llegaron {filas}"
-    print(f"Listo: {salida}")
+
+    parquet = salida.with_suffix(".parquet")
+    duckdb.execute(f"COPY (SELECT * FROM read_csv('{salida.as_posix()}', sample_size=-1)) "
+                   f"TO '{parquet.as_posix()}' (FORMAT parquet)")
+    salida.unlink()
+    print(f"Listo: {parquet}")
 
 
 if __name__ == "__main__":
