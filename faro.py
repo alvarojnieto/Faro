@@ -1,6 +1,6 @@
 """Ejecuta las reglas de reglas/*.sql y arma la priorización de procesos con alertas.
 
-Uso: uv run faro.py   (escribe data/priorizacion.csv)
+Uso: uv run faro.py   (escribe data/priorizacion.csv y data/entidades.csv)
 """
 import pathlib
 import sys
@@ -78,6 +78,53 @@ def priorizar(con):
     """)
 
 
+def por_entidad(con, minimo=20):
+    """Proporción de procesos competitivos adjudicados de cada entidad (por NIT) que están en la priorización.
+
+    Entidades con menos de `minimo` procesos no se muestran: con pocos casos, un solo proceso da tasas extremas.
+    shortcut: el denominador incluye los procesos excluidos por errores de datos (~0,3% en Caldas); restarlos
+    si esa proporción crece.
+    """
+    priorizar(con).create_view("priorizacion")
+    return con.sql(f"""
+        WITH base AS (
+            SELECT id_del_portafolio, any_value(nit_entidad) AS nit, any_value(entidad) AS entidad
+            FROM procesos
+            WHERE modalidad_de_contratacion IN (SELECT modalidad FROM modalidades_competitivas)
+            GROUP BY id_del_portafolio
+            HAVING bool_or(adjudicado = 'Si')
+        ),
+        conteo AS (
+            SELECT
+                b.nit,
+                any_value(b.entidad) AS entidad,
+                count(*) AS procesos,
+                count(p.id_del_portafolio) AS con_alerta,
+                count(*) FILTER (WHERE p.n_alertas >= 2) AS con_2_alertas
+            FROM base b
+            LEFT JOIN priorizacion p USING (id_del_portafolio)
+            GROUP BY b.nit
+        ),
+        caldas AS (
+            SELECT sum(con_alerta) / sum(procesos) AS tasa, sum(con_2_alertas) / sum(procesos) AS tasa_2 FROM conteo
+        )
+        SELECT
+            c.nit,
+            c.entidad,
+            c.procesos,
+            c.con_alerta,
+            c.con_2_alertas,
+            round(c.con_alerta / c.procesos, 3) AS tasa,
+            round(c.con_2_alertas / c.procesos, 3) AS tasa_2_alertas,
+            c.con_2_alertas || ' de ' || c.procesos || ' procesos competitivos (' || round(100 * c.con_2_alertas / c.procesos, 1)
+                || '%) tienen 2 alertas; en Caldas es ' || round(100 * k.tasa_2, 1) || '%. Con alguna alerta: '
+                || round(100 * c.con_alerta / c.procesos, 1) || '% frente a ' || round(100 * k.tasa, 1) || '%' AS porque
+        FROM conteo c, caldas k
+        WHERE c.procesos >= {int(minimo)}
+        ORDER BY tasa_2_alertas DESC, tasa DESC, c.nit
+    """)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")  # la consola de Windows usa cp1252 y no imprime los bordes de la tabla
     con = conectar()
@@ -89,3 +136,7 @@ if __name__ == "__main__":
     print(f"\n## Priorización: {len(priorizacion.fetchall())} procesos -> {salida}")
     priorizacion.aggregate("n_alertas, count(*) AS procesos", "n_alertas").order("n_alertas DESC").show()
     priorizacion.select("entidad, modalidad, valor, alertas").limit(10).show(max_width=200)
+    entidades = por_entidad(con)
+    entidades.write_csv(str(DATOS / "entidades.csv"))
+    print(f"\n## Por entidad (20 procesos o más): {len(entidades.fetchall())} entidades -> {DATOS / 'entidades.csv'}")
+    entidades.select("entidad, procesos, con_alerta, con_2_alertas, tasa, tasa_2_alertas").limit(10).show(max_width=200)

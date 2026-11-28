@@ -1,6 +1,6 @@
 import pytest
 
-from faro import conectar, ejecutar, priorizar, reglas, tipo
+from faro import conectar, ejecutar, por_entidad, priorizar, reglas, tipo
 
 
 @pytest.fixture
@@ -13,7 +13,7 @@ def con():
     con.execute("""CREATE TABLE procesos (
         id_del_portafolio VARCHAR, entidad VARCHAR, modalidad_de_contratacion VARCHAR, adjudicado VARCHAR,
         proveedores_unicos_con BIGINT, valor_total_adjudicacion DOUBLE,
-        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR)""")
+        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR, nit_entidad VARCHAR)""")
     return con
 
 
@@ -149,3 +149,25 @@ def test_priorizar(con):
         ("dos_alertas", 2, "plazo_corto, unico_oferente"),
         ("una_alerta", 1, "unico_oferente"),
     ]
+
+
+def test_por_entidad(con):
+    mc = "Mínima cuantía"
+    con.executemany(
+        "INSERT INTO procesos (id_del_portafolio, entidad, nit_entidad, modalidad_de_contratacion, adjudicado, "
+        "proveedores_unicos_con, valor_total_adjudicacion, fecha_de_publicacion_del, fecha_de_recepcion_de) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+            # Entidad A: 20 procesos, 1 con dos alertas. El nombre cambia entre filas; la llave es el NIT.
+            *[(f"a_{i}", "Alcaldía A", "1", mc, "Si", 2, 1e6, "2026-01-01", "2026-01-11") for i in range(19)],
+            ("a_dos_alertas", "ALCALDIA A", "1", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-02"),
+            # Entidad B: 2 procesos, 1 con una alerta.
+            ("b_una_alerta", "Hospital B", "2", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-11"),
+            ("b_normal", "Hospital B", "2", mc, "Si", 3, 1e6, "2026-01-01", "2026-01-11"),
+            # No adjudicado: no cuenta en el denominador.
+            ("b_no_adjudicado", "Hospital B", "2", mc, "No", 3, 1e6, "2026-01-01", "2026-01-11"),
+        ])
+    filas = por_entidad(con, minimo=2).fetchall()
+    assert [f[:5] for f in filas] == [("1", filas[0][1], 20, 1, 1), ("2", "Hospital B", 2, 1, 0)]
+    assert filas[0][7].startswith("1 de 20 procesos competitivos (5.0%) tienen 2 alertas")
+    # Con el mínimo por defecto (20), la entidad B no aparece.
+    assert [f[0] for f in por_entidad(con).fetchall()] == ["1"]

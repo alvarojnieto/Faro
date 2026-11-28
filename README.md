@@ -18,7 +18,7 @@ Requiere [uv](https://docs.astral.sh/uv/).
 
 ```
 uv run descargar.py   # descarga contratos y procesos de SECOP II de Caldas a data/*.parquet (no se suben al repo)
-uv run faro.py        # ejecuta las reglas y escribe la priorización en data/priorizacion.csv
+uv run faro.py        # ejecuta las reglas y escribe data/priorizacion.csv y data/entidades.csv
 uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 ```
 
@@ -60,7 +60,20 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 | **En la priorización** | **4.689** |
 | Con 2 alertas (`unico_oferente` + `plazo_corto`) | 226, todos de mínima cuantía |
 
-El Municipio de La Dorada concentra 110 de los 226 procesos con 2 alertas (49%). Eso sugiere una práctica de la entidad más que casos aislados, y apunta a mirar las alertas también agregadas por entidad.
+El Municipio de La Dorada concentra 110 de los 226 procesos con 2 alertas (49%). Eso sugiere una práctica de la entidad más que casos aislados.
+
+### Por entidad
+
+`por_entidad()` compara, para cada entidad (por NIT, porque los nombres varían), qué proporción de sus procesos competitivos adjudicados está en la priorización, frente a la proporción de todo Caldas. Solo muestra entidades con 20 procesos o más: con pocos casos, un solo proceso da tasas extremas. Las 52 entidades que cumplen ese mínimo cubren el 99% de los procesos.
+
+| Entidad | Procesos | Con 2 alertas | Con alguna alerta |
+|---|---|---|---|
+| Municipio La Dorada | 438 | **25,1%** | 70,1% |
+| Asociación Aeropuerto del Café | 145 | 5,5% | 34,5% |
+| Alcaldía de Norcasia | 180 | 3,9% | 57,8% |
+| *Todo Caldas* | | *1,8%* | *36,9%* |
+
+La Dorada tiene unas 14 veces la tasa de Caldas de procesos con 2 alertas. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
 ## Revisión manual
 
@@ -90,7 +103,7 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 ## Siguientes pasos
 
 1. Revisar a mano una muestra de los 226 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
-2. Vista por entidad: proporción de procesos con alertas frente al total de cada entidad (La Dorada concentra la mitad de los casos con 2 alertas).
+2. Revisar a mano procesos de mínima cuantía de La Dorada: ¿cuál es su plazo típico y cumple el mínimo legal de la modalidad?
 3. Alerta candidata: 159 contratos cuyo inicio es más de 30 días anterior a la firma (ejecutar antes de firmar es irregular). Antes de escribirla, revisar a mano si es un error de digitación o una práctica real.
 4. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
