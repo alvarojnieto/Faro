@@ -5,8 +5,7 @@
 -- (revision/muestra_plazo_corto.csv) mostró que en una fase la medición es correcta (4 de 4), y que en procesos
 -- con varias fases ninguna medición sirve (0 de 16): el plazo real empieza en el acto de apertura, una fecha
 -- que solo está en el cronograma de la página del proceso, no en los datos abiertos.
--- shortcut: los plazos negativos (cierre antes de la publicación) son errores de datos y se descartan aquí;
--- convertirlos en una regla de calidad de datos cuando importen.
+-- Los plazos negativos son errores de datos: se descartan aquí y los marca proceso_cierre_antes_de_publicar.
 WITH portafolios AS (
     SELECT
         id_del_portafolio,

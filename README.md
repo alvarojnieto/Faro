@@ -33,6 +33,10 @@ uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 | Regla | Tipo | Resultado en Caldas |
 |---|---|---|
 | `minima_cuantia_sobre_tope` | Calidad de datos | 3 contratos (Risaralda $503 billones, Personería de Viterbo $2,1 billones, Aguadas $18.000 millones) |
+| `contrato_fin_antes_de_inicio` | Calidad de datos | 19 contratos que terminan antes de empezar |
+| `contrato_valor_simbolico` | Calidad de datos | 48 contratos de $1 a $999 (sin contar comodatos ni convenios) |
+| `proceso_adjudicado_sin_oferentes` | Calidad de datos | 381 procesos competitivos adjudicados sin oferentes registrados |
+| `proceso_cierre_antes_de_publicar` | Calidad de datos | 4 procesos competitivos que cierran antes de publicarse |
 | `unico_oferente` | Alerta | 4.456 procesos competitivos adjudicados con un solo oferente |
 | `plazo_corto` | Alerta | 487 procesos de una sola fase en el 5% de plazo más corto de su modalidad |
 | `unico_oferente` + `plazo_corto` | Combinación | **226 procesos** (todos de mínima cuantía) |
@@ -50,6 +54,10 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 [revision/muestra_plazo_corto.csv](revision/muestra_plazo_corto.csv) tiene la muestra de 20 procesos de la versión 2 de `plazo_corto`, con la revisión hecha el 2026-11-27 en las columnas `revision_*` (fechas de publicación y cierre en SECOP II, si el plazo calculado es correcto, y el plazo real desde la apertura). `uv run revision/muestra.py` generó la muestra: está estratificada por modalidad y es reproducible (ordenada por hash del id). Se niega a sobrescribir una muestra ya revisada.
 
 Lección de esta primera regla: con el tope legal estricto (100 SMMLV) salían 51 contratos, pero 48 lo superaban solo entre 1,0 y 1,5 veces, que es lo que se explica por las adiciones legales de hasta el 50%. Una regla ingenua habría marcado 48 falsos positivos.
+
+Lo mismo pasó con `proceso_cierre_antes_de_publicar`: sobre todos los procesos salían 105, pero casi todos eran contratación directa (con ofertas), donde la entidad puede publicar después de recibir la oferta. Limitada a modalidades competitivas quedan 4. En los datos, lo que parece un error a veces es solo cómo funciona una modalidad.
+
+Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, arrendamientos o convenios.
 
 ## Primeros hallazgos (SECOP II, Caldas, nov. 2026)
 
@@ -69,8 +77,8 @@ Lección de esta primera regla: con el tope legal estricto (100 SMMLV) salían 5
 ## Siguientes pasos
 
 1. Revisar a mano una muestra de los 226 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
-2. Más reglas de calidad de datos: fechas incoherentes (cierre antes de publicar), adjudicados con 0 oferentes, procesos adjudicados por $1 y topes en otras modalidades.
-3. Combinar las alertas en una priorización explicable (cuántas alertas tiene cada proceso y cuáles).
+2. Excluir de las alertas los procesos y contratos con errores de datos, y combinar las alertas en una priorización explicable.
+3. Alerta candidata: 159 contratos cuyo inicio es más de 30 días anterior a la firma (ejecutar antes de firmar es irregular). Antes de escribirla, revisar a mano si es un error de digitación o una práctica real.
 4. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos

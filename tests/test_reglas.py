@@ -7,8 +7,9 @@ from faro import conectar, ejecutar
 def con():
     con = conectar(datos=None)
     con.execute("""CREATE TABLE contratos (
-        id_contrato VARCHAR, nombre_entidad VARCHAR, modalidad_de_contratacion VARCHAR,
-        valor_del_contrato DOUBLE, fecha_de_firma TIMESTAMP, fecha_de_inicio_del_contrato TIMESTAMP)""")
+        id_contrato VARCHAR, nombre_entidad VARCHAR, modalidad_de_contratacion VARCHAR, tipo_de_contrato VARCHAR,
+        valor_del_contrato DOUBLE, fecha_de_firma TIMESTAMP, fecha_de_inicio_del_contrato TIMESTAMP,
+        fecha_de_fin_del_contrato TIMESTAMP)""")
     con.execute("""CREATE TABLE procesos (
         id_del_portafolio VARCHAR, entidad VARCHAR, modalidad_de_contratacion VARCHAR, adjudicado VARCHAR,
         proveedores_unicos_con BIGINT, valor_total_adjudicacion DOUBLE,
@@ -16,15 +17,22 @@ def con():
     return con
 
 
-def marcados(con, tabla, regla, *filas):
-    con.executemany(f"INSERT INTO {tabla} VALUES ({', '.join('?' * len(filas[0]))})", filas)
+def marcados(con, regla, destino, *filas):
+    """destino: tabla y columnas, p. ej. "contratos (id_contrato, valor_del_contrato)"."""
+    con.executemany(f"INSERT INTO {destino} VALUES ({', '.join('?' * len(filas[0]))})", filas)
     return {fila[0] for fila in ejecutar(con, regla).fetchall()}
+
+
+CONTRATO_VALOR = ("contratos (id_contrato, nombre_entidad, modalidad_de_contratacion, valor_del_contrato, "
+                  "fecha_de_firma, fecha_de_inicio_del_contrato)")
+PROCESO = ("procesos (id_del_portafolio, entidad, modalidad_de_contratacion, adjudicado, proveedores_unicos_con, "
+           "valor_total_adjudicacion, fecha_de_publicacion_del, fecha_de_recepcion_de)")
 
 
 def test_minima_cuantia_sobre_tope(con):
     smmlv_2026 = 1_750_905
     assert marcados(
-        con, "contratos", "minima_cuantia_sobre_tope",
+        con, "minima_cuantia_sobre_tope", CONTRATO_VALOR,
         ("con_adicion_legal", "E", "Mínima cuantía", 150 * smmlv_2026, "2026-05-01", None),
         ("error_digitacion", "E", "Mínima cuantía", 503_591_805_337_600, "2026-10-16", None),
         ("otra_modalidad", "E", "Licitación pública", 10**12, "2026-05-01", None),
@@ -35,10 +43,34 @@ def test_minima_cuantia_sobre_tope(con):
     ) == {"error_digitacion", "sin_fecha_firma", "sobre_tope_2018"}
 
 
+def test_contrato_fin_antes_de_inicio(con):
+    assert marcados(
+        con, "contrato_fin_antes_de_inicio",
+        "contratos (id_contrato, nombre_entidad, fecha_de_inicio_del_contrato, fecha_de_fin_del_contrato)",
+        ("al_reves", "E", "2025-06-01", "2025-01-01"),
+        ("normal", "E", "2025-01-01", "2025-06-01"),
+        ("mismo_dia", "E", "2025-01-01", "2025-01-01"),
+        ("sin_fin", "E", "2025-01-01", None),
+    ) == {"al_reves"}
+
+
+def test_contrato_valor_simbolico(con):
+    assert marcados(
+        con, "contrato_valor_simbolico",
+        "contratos (id_contrato, nombre_entidad, tipo_de_contrato, valor_del_contrato)",
+        ("consultoria_1_peso", "E", "Consultoría", 1),
+        ("servicios_999", "E", "Prestación de servicios", 999),
+        ("servicios_1000", "E", "Prestación de servicios", 1000),
+        ("comodato_1_peso", "E", "Comodato", 1),
+        ("convenio_1_peso", "E", "Otro", 1),
+        ("valor_cero", "E", "Consultoría", 0),
+    ) == {"consultoria_1_peso", "servicios_999"}
+
+
 def test_unico_oferente(con):
     lic = "Licitación pública"
     assert marcados(
-        con, "procesos", "unico_oferente",
+        con, "unico_oferente", PROCESO,
         ("uno", "E", lic, "Si", 1, 1e9, None, None),
         ("tres", "E", lic, "Si", 3, 1e9, None, None),
         # Una fase con 1 oferente y otra con 3: hubo competencia.
@@ -50,12 +82,40 @@ def test_unico_oferente(con):
     ) == {"uno"}
 
 
+def test_proceso_adjudicado_sin_oferentes(con):
+    lic = "Licitación pública"
+    assert marcados(
+        con, "proceso_adjudicado_sin_oferentes", PROCESO,
+        ("cero", "E", lic, "Si", 0, 1e9, None, None),
+        # Fase de observaciones con 0 y fase de oferta con 2: el dato existe.
+        ("cero_en_otra_fase", "E", lic, "No", 0, 1e9, None, None),
+        ("cero_en_otra_fase", "E", lic, "Si", 2, 1e9, None, None),
+        ("no_adjudicado", "E", lic, "No", 0, 1e9, None, None),
+        ("no_competitivo", "E", "Contratación directa", "Si", 0, 1e9, None, None),
+    ) == {"cero"}
+
+
+def test_proceso_cierre_antes_de_publicar(con):
+    mc = "Mínima cuantía"
+    assert marcados(
+        con, "proceso_cierre_antes_de_publicar", PROCESO,
+        ("al_reves", "E", mc, "Si", 1, 1e6, "2026-01-10", "2026-01-01"),
+        ("normal", "E", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-10"),
+        # La fase de oferta se publica después del cierre, pero la primera fase fue antes: no es error.
+        ("varias_fases", "E", mc, "No", 0, 1e6, "2026-01-01", "2026-01-10"),
+        ("varias_fases", "E", mc, "Si", 1, 1e6, "2026-01-11", "2026-01-10"),
+        ("sin_cierre", "E", mc, "Si", 1, 1e6, "2026-01-01", None),
+        # En contratación directa se puede publicar después de recibir la oferta.
+        ("directa", "E", "Contratación Directa (con ofertas)", "Si", 1, 1e6, "2026-01-10", "2026-01-01"),
+    ) == {"al_reves"}
+
+
 def test_plazo_corto(con):
     mc = "Mínima cuantía"
     normales = [(f"normal_{i}", "E", mc, "Si", 2, 1e6, "2026-01-01", "2026-01-11") for i in range(19)]
     # El percentil 5 de [1, 10 x 19] es 9,55 días: solo el de 1 día queda por debajo.
     assert marcados(
-        con, "procesos", "plazo_corto",
+        con, "plazo_corto", PROCESO,
         *normales,
         ("un_dia", "E", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-02"),
         # Caso real (Corpocaldas): con varias fases el plazo no se puede medir con los datos abiertos
