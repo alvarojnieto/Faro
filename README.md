@@ -2,6 +2,8 @@
 
 Alertas explicables sobre la contratación pública en Caldas (SECOP II).
 
+**Sitio:** https://alvarojnieto.github.io/Faro/
+
 Faro **no acusa**: señala procesos con características que vale la pena revisar y explica por qué. Una alerta no es una prueba de corrupción.
 
 ## Principios
@@ -152,7 +154,8 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Publicar el sitio: GitHub Pages necesita que el repositorio sea público (o una cuenta de pago), y publicar alertas con nombres de entidades es una decisión que hay que tomar a conciencia. Después, un workflow de GitHub Actions que descargue, recalcule y publique cada semana.
+1. Workflow de GitHub Actions que descargue, recalcule y publique el sitio cada semana.
+2. Agregar al SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete: sin él, las reglas que dependen del salario mínimo ignoran los contratos de 2027.
 2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
