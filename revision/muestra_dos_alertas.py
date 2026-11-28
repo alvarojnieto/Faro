@@ -3,6 +3,8 @@
 10 del Municipio La Dorada (concentra cerca de la mitad de los casos) y 10 de otras entidades, para compararlos.
 Reproducible: el orden es un hash del id, no azar. Las columnas `revision_*` se llenan a mano.
 
+Generó revision/muestra_dos_alertas.csv con el commit 1d2eda5 (reglas de esa fecha); hoy daría otra muestra.
+
 Uso: uv run revision/muestra_dos_alertas.py
 """
 import pathlib

@@ -5,6 +5,7 @@
 -- deduce solo cuando la entidad lo demostró: su adjudicación máxima del año cae a menos del 2% de un tramo (en
 -- La Dorada es exactamente 28,000 SMMLV todos los años). Junto al tope = 95% del tope o más.
 -- La entidad se identifica por codigo_entidad de SECOP, no por NIT: varias entidades comparten NIT.
+-- Un proceso por lotes puede tener varios ganadores: cuenta para cada uno.
 -- Comprar junto al tope, por sí solo, no se marca: en Caldas pasa en el 9% de los procesos de mínima cuantía.
 WITH mc AS (
     SELECT
@@ -13,10 +14,8 @@ WITH mc AS (
         any_value(pr.codigo_entidad) AS codigo,
         min(pr.fecha_de_publicacion_del) AS publicacion,
         year(min(pr.fecha_de_publicacion_del)) AS anio,
-        max(pr.valor_total_adjudicacion) AS valor,
-        any_value(c.documento_proveedor) AS ganador
+        max(pr.valor_total_adjudicacion) AS valor
     FROM procesos pr
-    LEFT JOIN contratos c ON c.proceso_de_compra = pr.id_del_portafolio
     WHERE pr.modalidad_de_contratacion = 'Mínima cuantía'
     GROUP BY pr.id_del_portafolio
     HAVING bool_or(pr.adjudicado = 'Si')
@@ -33,10 +32,17 @@ topes AS (
     FROM maximos m
     JOIN (SELECT unnest([28, 45, 65, 85, 100]) AS tramo) t ON abs(m.max_smmlv - t.tramo) / t.tramo < 0.02
 ),
+ganadores AS (
+    SELECT DISTINCT proceso_de_compra AS id_del_portafolio, documento_proveedor AS ganador
+    FROM contratos
+    WHERE documento_proveedor IS NOT NULL
+),
 junto AS (
-    SELECT mc.*, t.tramo, t.tope
-    FROM mc JOIN topes t USING (codigo, anio)
-    WHERE mc.valor >= 0.95 * t.tope AND mc.ganador IS NOT NULL
+    SELECT mc.*, g.ganador, t.tramo, t.tope
+    FROM mc
+    JOIN topes t USING (codigo, anio)
+    JOIN ganadores g USING (id_del_portafolio)
+    WHERE mc.valor >= 0.95 * t.tope
 )
 SELECT
     a.id_del_portafolio,
@@ -51,4 +57,4 @@ JOIN junto b
   ON a.codigo = b.codigo AND a.ganador = b.ganador AND a.id_del_portafolio <> b.id_del_portafolio
  AND abs(date_diff('day', a.publicacion, b.publicacion)) <= 30
 GROUP BY a.id_del_portafolio
-ORDER BY otros_30_dias DESC, valor DESC
+ORDER BY otros_30_dias DESC, valor DESC, a.id_del_portafolio

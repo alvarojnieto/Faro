@@ -3,6 +3,8 @@
 Estratificada por modalidad (si no, casi todo sería mínima cuantía) y reproducible: el orden es un hash del id,
 no azar. Las columnas `revision_*` se llenan a mano.
 
+Generó revision/muestra_plazo_corto.csv con el commit 6a7b700 (reglas de esa fecha); hoy daría otra muestra.
+
 Uso: uv run revision/muestra.py
 """
 import pathlib

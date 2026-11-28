@@ -107,6 +107,8 @@ La Dorada también compra junto al tope: su adjudicación máxima de mínima cua
 
 ## Revisión manual
 
+**Reproducibilidad.** Cada muestra depende de las reglas vigentes cuando se generó y de los datos descargados ese día. Las reglas cambiaron después, así que volver a correr los scripts hoy da otra muestra. Para regenerarlas: `git checkout <commit>` y correr el script con datos de esa fecha. `muestra_plazo_corto.csv` se generó con el commit `6a7b700` y `muestra_dos_alertas.csv` con `1d2eda5`, ambos con datos descargados el 2026-11-27. Los datos crudos no se guardan en el repositorio, así que la reproducción exacta requiere archivar una copia de esos datos (pendiente).
+
 [revision/muestra_plazo_corto.csv](revision/muestra_plazo_corto.csv) tiene la muestra de 20 procesos de la versión 2 de `plazo_corto`, con la revisión hecha el 2026-11-27 en las columnas `revision_*` (fechas de publicación y cierre en SECOP II, si el plazo calculado es correcto, y el plazo real desde la apertura). `uv run revision/muestra.py` generó la muestra: está estratificada por modalidad y es reproducible (ordenada por hash del id). Se niega a sobrescribir una muestra ya revisada.
 
 ### Procesos con 2 alertas

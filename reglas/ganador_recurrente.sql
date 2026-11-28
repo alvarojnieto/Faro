@@ -5,6 +5,7 @@
 -- La entidad se identifica por codigo_entidad de SECOP, no por NIT: varias entidades comparten NIT (la
 -- Alcaldía y la Personería de un municipio, por ejemplo).
 -- El ganador sale del contrato (contratos.proceso_de_compra): el dataset de procesos casi nunca trae su NIT.
+-- Un proceso por lotes puede tener varios ganadores: cuenta para cada uno y se marca si alguno es recurrente.
 -- El `porque` no nombra al proveedor (muchos son personas naturales): señala el proceso y la entidad.
 WITH portafolios AS (
     SELECT
@@ -20,11 +21,10 @@ WITH portafolios AS (
     HAVING bool_or(adjudicado = 'Si') AND max(proveedores_unicos_con) = 1
 ),
 con_ganador AS (
-    SELECT p.*, any_value(c.documento_proveedor) AS ganador
+    SELECT DISTINCT p.*, c.documento_proveedor AS ganador
     FROM portafolios p
     JOIN contratos c ON c.proceso_de_compra = p.id_del_portafolio
     WHERE c.documento_proveedor IS NOT NULL
-    GROUP BY ALL
 ),
 recurrencia AS (
     SELECT *, count(*) OVER (PARTITION BY codigo_entidad, ganador, anio) AS victorias
@@ -32,12 +32,13 @@ recurrencia AS (
 )
 SELECT
     id_del_portafolio,
-    entidad,
-    modalidad,
-    valor,
-    victorias,
-    'El ganador de este proceso ganó ' || victorias || ' procesos competitivos de un solo oferente en esta entidad en '
-        || anio AS porque
+    any_value(entidad) AS entidad,
+    any_value(modalidad) AS modalidad,
+    any_value(valor) AS valor,
+    max(victorias) AS victorias,
+    'El ganador de este proceso ganó ' || max(victorias) || ' procesos competitivos de un solo oferente en esta entidad en '
+        || any_value(anio) AS porque
 FROM recurrencia
 WHERE victorias >= 5
-ORDER BY victorias DESC, valor DESC
+GROUP BY id_del_portafolio
+ORDER BY victorias DESC, valor DESC, id_del_portafolio

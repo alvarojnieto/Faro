@@ -193,14 +193,18 @@ def test_ganador_recurrente(con):
         # Entidad 2, 2025: X gana 4 -> no llega a 5 en esa entidad, aunque comparte NIT con la entidad 1
         # (como la Alcaldía y la Personería de un municipio): se cuenta por código de entidad, no por NIT.
         *[(f"e2_2025_{i}", "2", mc, "Si", 1, "2025-03-01") for i in range(4)],
+        # Entidad 3, 2025: X gana 4 solo y un quinto proceso por lotes compartido con Z -> X llega a 5.
+        *[(f"e3_2025_{i}", "3", mc, "Si", 1, "2025-03-01") for i in range(4)],
+        ("e3_lotes", "3", mc, "Si", 1, "2025-03-01"),
     ]
     con.executemany(
         "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
         "proveedores_unicos_con, fecha_de_publicacion_del, nit_entidad) VALUES (?, ?, ?, ?, ?, ?, 'mismo_nit')", procesos)
     con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, 'X')",
                     [(f"c_{p[0]}", p[0]) for p in procesos])
+    con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_z', 'e3_lotes', 'Z')")
     filas = ejecutar(con, "ganador_recurrente").fetchall()
-    assert {f[0] for f in filas} == {f"e1_2025_{i}" for i in range(5)}
+    assert {f[0] for f in filas} == {f"e1_2025_{i}" for i in range(5)} | {f"e3_2025_{i}" for i in range(4)} | {"e3_lotes"}
     assert filas[0][5] == "El ganador de este proceso ganó 5 procesos competitivos de un solo oferente en esta entidad en 2025"
 
 
@@ -221,6 +225,10 @@ def test_junto_al_tope_mismo_ganador(con):
         # Entidad 3: nunca llega a un tramo (máximo ~17 SMMLV), así que no se deduce su tope.
         ("e3_a", "3", "X", 30_000_000, "2026-03-01"),
         ("e3_b", "3", "X", 30_000_000, "2026-03-05"),
+        # Entidad 4: proceso por lotes con ganadores Q y X; X tiene otro junto al tope 10 días después.
+        ("e4_demuestra", "4", "W", tope, "2026-01-15"),
+        ("e4_lotes", "4", "Q", 0.98 * tope, "2026-04-01"),
+        ("e4_x", "4", "X", 0.97 * tope, "2026-04-11"),
     ]
     con.executemany(
         "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
@@ -228,8 +236,9 @@ def test_junto_al_tope_mismo_ganador(con):
         [(p, nit, mc, v, f) for p, nit, _, v, f in procesos])
     con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, ?)",
                     [(f"c_{p}", p, g) for p, _, g, _, _ in procesos])
+    con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_x', 'e4_lotes', 'X')")
     filas = ejecutar(con, "junto_al_tope_mismo_ganador").fetchall()
-    assert {f[0] for f in filas} == {"x_marzo_1", "x_marzo_20"}
+    assert {f[0] for f in filas} == {"x_marzo_1", "x_marzo_20", "e4_lotes", "e4_x"}
     assert "97% del tope de mínima cuantía de la entidad (28 SMMLV)" in dict((f[0], f[4]) for f in filas)["x_marzo_1"]
 
 
