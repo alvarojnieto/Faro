@@ -116,11 +116,14 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 - La cobertura es desigual: Aguadas (29), Samaná (15) y Marulanda (4) casi no aparecen en SECOP II. Hay que revisar SECOP I antes de comparar municipios.
 - `ultima_actualizacion` está vacía en el 31,8% de los contratos.
 
+## Alertas descartadas
+
+**Inicio del contrato más de 30 días antes de la firma** (155 contratos). Ejecutar antes de firmar es irregular, pero casi todos los casos son de los primeros años de SECOP II en Caldas: 4,6% de los contratos firmados en 2018, 5,3% en 2019, 0,8% en 2020 y solo 2 contratos entre 2022 y 2026. No hay errores de año (ningún caso con el mismo día y mes en otro año). Lo más probable es que, mientras se adaptaban a la plataforma, las entidades registraran los contratos tarde, y la "firma" en SECOP sea la fecha del registro. La alerta marcaría ese efecto de adopción, no un riesgo de contratación.
+
 ## Siguientes pasos
 
 1. Revisar a mano una muestra de los 216 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
-2. Alerta candidata: 159 contratos cuyo inicio es más de 30 días anterior a la firma (ejecutar antes de firmar es irregular). Antes de escribirla, revisar a mano si es un error de digitación o una práctica real.
-3. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
+2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
 
