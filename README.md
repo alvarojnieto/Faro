@@ -41,7 +41,8 @@ uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 | `plazo_corto` | Alerta | 410 procesos de una sola fase en el 5% con menos horas hábiles para ofertar de su modalidad (12 o menos en mínima cuantía) |
 | `ganador_recurrente` | Alerta | 654 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
 | `unico_oferente` + `plazo_corto` | Combinación | **216 procesos** (todos de mínima cuantía) |
-| Las 3 alertas | Combinación | **55 procesos**, 53 de ellos de La Dorada |
+| `junto_al_tope_mismo_ganador` | Alerta | 102 procesos de mínima cuantía al 95% o más del tope de la entidad, cuyo ganador recibió otro contrato así de la misma entidad en 30 días |
+| 3 alertas o más | Combinación | **79 procesos**, 58 de ellos de La Dorada; los 10 con las 4 alertas son todos de La Dorada |
 
 Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 216 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
 
@@ -57,12 +58,13 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 
 | | Procesos |
 |---|---|
-| Con alguna alerta | 4.650 |
+| Con alguna alerta | 4.680 |
 | Excluidos por errores de datos | 25 |
-| **En la priorización** | **4.625** |
-| Con 3 alertas | 55 (53 de La Dorada) |
-| Con 2 alertas | 760 |
-| Con 1 alerta | 3.810 |
+| **En la priorización** | **4.655** |
+| Con 4 alertas | 10 (todos de La Dorada) |
+| Con 3 alertas | 69 |
+| Con 2 alertas | 772 |
+| Con 1 alerta | 3.804 |
 
 Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. "2 alertas" significa entonces un solo oferente más otra señal (plazo corto o ganador recurrente).
 
@@ -73,13 +75,13 @@ Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un
 | Entidad | Procesos | Con 2 alertas o más | Con alguna alerta |
 |---|---|---|---|
 | Municipio de Viterbo | 293 | **36,5%** | 63,1% |
-| Municipio La Dorada | 438 | **33,3%** | 69,2% |
-| Alcaldía de Manzanares | 495 | **32,7%** | 59,4% |
-| Municipio de Victoria | 334 | 28,1% | 85,9% |
+| Municipio La Dorada | 438 | **34,9%** | 70,5% |
+| Alcaldía de Manzanares | 495 | **34,9%** | 60,2% |
+| Municipio de Victoria | 334 | 28,7% | 86,2% |
 | Municipio de Pensilvania | 245 | 27,3% | 54,7% |
-| *Todo Caldas* | | *6,4%* | *36,4%* |
+| *Todo Caldas* | | *6,7%* | *36,6%* |
 
-Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es la única donde se juntan las tres señales: 53 de los 55 procesos con 3 alertas son suyos. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
+Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es donde más se juntan las señales: 58 de los 79 procesos con 3 alertas o más son suyos, incluidos los 10 que tienen las 4. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
 ### El caso de La Dorada
 
@@ -93,6 +95,8 @@ En mínima cuantía de una sola fase (esta tabla se calculó sin descontar festi
 | Publica después de las 18:00 o antes de las 7:00 | **43,7%** | 16,2% |
 
 El patrón típico es publicar entre las 6 y las 8 de la noche y cerrar a las 8 de la mañana dos días después: en el calendario parecen casi 2 días, pero es más o menos una jornada hábil. Por eso `plazo_corto` mide en horas hábiles y no en días calendario.
+
+La Dorada también compra junto al tope: su adjudicación máxima de mínima cuantía es exactamente 28,000 SMMLV todos los años (el tope legal de su tramo de presupuesto), y el 38% de sus procesos de mínima cuantía están al 95% del tope o más, frente al 9,4% del resto de Caldas. En 30 de ellos el mismo ganador recibió otro contrato junto al tope en 30 días (`junto_al_tope_mismo_ganador`).
 
 ¿Cumple el mínimo legal? El art. 2.2.1.2.1.5.2 del Decreto 1082 de 2015 (modificado por el Decreto 1860 de 2021) exige al menos un día hábil para presentar ofertas en mínima cuantía, pero Colombia Compra Eficiente lo ha interpretado de formas distintas (conceptos C-419 de 2020 y C-1495 de 2025). Casi todos los procesos de La Dorada tienen al menos una jornada hábil, así que parecen estar en el mínimo, no por debajo. En todo Caldas hay 15 procesos de mínima cuantía con menos de 10 horas hábiles. Faro no afirma incumplimientos legales.
 
@@ -147,7 +151,7 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Valores agrupados justo bajo el tope de la mínima cuantía (posible fraccionamiento): en La Dorada, cada año entre el 30% y el 52% de sus procesos de mínima cuantía están en el 5% más alto del valor máximo del año.
+1. Sitio público estático (GitHub Pages) con la priorización y la vista por entidad, actualizado por GitHub Actions.
 2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
