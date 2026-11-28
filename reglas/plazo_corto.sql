@@ -1,6 +1,9 @@
 -- Tipo: alerta de contratación (bandera roja de Open Contracting: plazo corto para presentar ofertas).
 -- No compara contra el mínimo legal: compara cada proceso con los de su misma modalidad y marca el 5% más corto.
--- Plazo = desde la publicación hasta el cierre de ofertas, en días (con horas).
+-- Plazo = horas hábiles (lunes a viernes, 8:00 a 18:00) entre la publicación y el cierre de ofertas. Se usan horas
+-- hábiles y no días calendario porque publicar a las 7 p. m. y cerrar a las 8 a. m. dos días después parece casi
+-- 2 días, pero deja una jornada para preparar la oferta (patrón típico de La Dorada; ver README).
+-- shortcut: no descuenta festivos; agregar referencias/festivos.csv si los casos cerca del umbral lo ameritan.
 -- Solo procesos de UNA fase (casi todos de mínima cuantía). La revisión manual de 20 procesos en SECOP II
 -- (revision/muestra_plazo_corto.csv) mostró que en una fase la medición es correcta (4 de 4), y que en procesos
 -- con varias fases ninguna medición sirve (0 de 16): el plazo real empieza en el acto de apertura, una fecha
@@ -12,26 +15,38 @@ WITH portafolios AS (
         any_value(entidad) AS entidad,
         any_value(modalidad_de_contratacion) AS modalidad,
         max(valor_total_adjudicacion) AS valor,
-        date_diff('hour', min(fecha_de_publicacion_del), max(fecha_de_recepcion_de)) / 24.0 AS dias
+        min(fecha_de_publicacion_del) AS publicacion,
+        max(fecha_de_recepcion_de) AS cierre
     FROM procesos
     WHERE modalidad_de_contratacion IN (SELECT modalidad FROM modalidades_competitivas)
     GROUP BY id_del_portafolio
-    HAVING count(*) = 1 AND bool_or(adjudicado = 'Si') AND dias >= 0
+    HAVING count(*) = 1 AND bool_or(adjudicado = 'Si') AND cierre >= publicacion
+),
+horas AS (
+    SELECT
+        p.*,
+        -- Cada marca de hora h representa la hora que termina en h: cuenta si cae entre 9:00 y 18:00 (o sea,
+        -- trabajo de 8:00 a 18:00) de lunes a viernes.
+        (SELECT count(*)
+         FROM generate_series(date_trunc('hour', p.publicacion) + INTERVAL 1 HOUR, p.cierre, INTERVAL 1 HOUR) g(h)
+         WHERE isodow(h) <= 5 AND hour(h) BETWEEN 9 AND 18) AS horas_habiles
+    FROM portafolios p
 ),
 umbral AS (
-    SELECT modalidad, quantile_cont(dias, 0.05) AS p5
-    FROM portafolios
+    SELECT modalidad, quantile_cont(horas_habiles, 0.05) AS p5
+    FROM horas
     GROUP BY modalidad
 )
 SELECT
-    p.id_del_portafolio,
-    p.entidad,
-    p.modalidad,
-    p.valor,
-    round(p.dias, 1) AS dias,
-    'Plazo de ' || round(p.dias, 1) || ' días para ofertar; el 95% de los procesos de ' || p.modalidad
+    h.id_del_portafolio,
+    h.entidad,
+    h.modalidad,
+    h.valor,
+    h.horas_habiles,
+    h.horas_habiles || ' horas hábiles para ofertar (publicado ' || strftime(h.publicacion, '%d/%m %H:%M')
+        || ', cierre ' || strftime(h.cierre, '%d/%m %H:%M') || '); el 95% de los procesos de ' || h.modalidad
         || ' tuvo ' || round(u.p5, 1) || ' o más' AS porque
-FROM portafolios p
+FROM horas h
 JOIN umbral u USING (modalidad)
-WHERE p.dias < u.p5
-ORDER BY p.valor DESC
+WHERE h.horas_habiles < u.p5
+ORDER BY h.valor DESC
