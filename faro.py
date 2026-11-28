@@ -36,12 +36,12 @@ def reglas():
 
 def verificar_referencias(con):
     """Falla si los datos traen un año que referencias/ no cubre: las reglas lo ignorarían sin avisar."""
-    ultimo = con.sql("""SELECT max(anio) FROM (
+    ultimo = con.execute("""SELECT max(anio) FROM (
         SELECT year(fecha_de_firma) AS anio FROM contratos
-        UNION ALL SELECT year(fecha_de_publicacion_del) FROM procesos)""").fetchone()[0]
+        UNION ALL SELECT year(fecha_de_publicacion_del) FROM procesos)""").fetchall()[0][0]
     faltan = [nombre for nombre, cubre in (
-        ("smmlv.csv", con.sql("SELECT max(anio) FROM smmlv").fetchone()[0]),
-        ("festivos.csv", con.sql("SELECT max(year(fecha)) FROM festivos").fetchone()[0]),
+        ("smmlv.csv", con.execute("SELECT max(anio) FROM smmlv").fetchall()[0][0]),
+        ("festivos.csv", con.execute("SELECT max(year(fecha)) FROM festivos").fetchall()[0][0]),
     ) if ultimo is not None and cubre < ultimo]
     if faltan:
         raise SystemExit(f"Los datos llegan a {ultimo}, pero {', '.join(faltan)} no cubre ese año: agréguelo en referencias/.")
