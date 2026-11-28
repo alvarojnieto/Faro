@@ -16,6 +16,8 @@ for regla in ("unico_oferente", "plazo_corto"):
     ejecutar(con, regla).create_view(regla)
 
 salida = pathlib.Path(__file__).parent / "muestra_plazo_corto.csv"
+if salida.exists():
+    sys.exit(f"{salida} ya existe y puede tener revisión manual; muévelo o bórralo antes de generar otra muestra.")
 con.sql(f"""
 COPY (
     WITH candidatos AS (
