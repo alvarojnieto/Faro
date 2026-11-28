@@ -10,9 +10,9 @@ WITH portafolios AS (
         max(valor_total_adjudicacion) AS valor,
         max(proveedores_unicos_con) AS oferentes
     FROM procesos
-    WHERE adjudicado = 'Si'
-      AND modalidad_de_contratacion IN (SELECT modalidad FROM modalidades_competitivas)
+    WHERE modalidad_de_contratacion IN (SELECT modalidad FROM modalidades_competitivas)
     GROUP BY id_del_portafolio
+    HAVING bool_or(adjudicado = 'Si')
 )
 SELECT
     id_del_portafolio,

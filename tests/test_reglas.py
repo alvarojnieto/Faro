@@ -53,11 +53,15 @@ def test_unico_oferente(con):
 def test_plazo_corto(con):
     mc = "Mínima cuantía"
     normales = [(f"normal_{i}", "E", mc, "Si", 2, 1e6, "2026-01-01", "2026-01-11") for i in range(19)]
-    # El percentil 5 de [1, 10 x 19] es 9,55 días: solo el de 1 día queda por debajo.
+    # El percentil 5 de [1, 10 x 19, 22] es 10 días: solo el de 1 día queda por debajo.
     assert marcados(
         con, "procesos", "plazo_corto",
         *normales,
         ("un_dia", "E", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-02"),
+        # Caso real (Corpocaldas): la fila de oferta se publica 1 hora antes del cierre, pero el proceso
+        # se publicó 22 días antes en la fase de observaciones. El plazo cuenta desde ahí.
+        ("varias_fases", "E", mc, "No", 0, 1e6, "2026-01-01 08:00", "2026-01-23 15:00"),
+        ("varias_fases", "E", mc, "Si", 1, 1e6, "2026-01-23 14:00", "2026-01-23 15:00"),
         ("cierre_antes_de_publicar", "E", mc, "Si", 1, 1e6, "2026-01-10", "2026-01-01"),
         ("sin_cierre", "E", mc, "Si", 1, 1e6, "2026-01-01", None),
         ("no_adjudicado", "E", mc, "No", 1, 1e6, "2026-01-01", "2026-01-02"),

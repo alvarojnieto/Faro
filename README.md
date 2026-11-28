@@ -34,10 +34,16 @@ uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 |---|---|---|
 | `minima_cuantia_sobre_tope` | Calidad de datos | 3 contratos (Risaralda $503 billones, Personería de Viterbo $2,1 billones, Aguadas $18.000 millones) |
 | `unico_oferente` | Alerta | 4.456 procesos competitivos adjudicados con un solo oferente |
-| `plazo_corto` | Alerta | 629 procesos en el 5% de plazo más corto de su modalidad |
-| `unico_oferente` + `plazo_corto` | Combinación | **295 procesos** |
+| `plazo_corto` | Alerta | 635 procesos en el 5% de plazo más corto de su modalidad |
+| `unico_oferente` + `plazo_corto` | Combinación | **303 procesos** |
 
-Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 295 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad.
+Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 303 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad. Por construcción siempre marca un 5%, aunque todos los plazos de esa modalidad sean razonables (en licitación pública marca plazos de ~22 días).
+
+Lección de `plazo_corto`: la primera versión medía el plazo solo con la fila adjudicada del proceso, y la muestra de revisión lo delató. SECOP crea la fila de "Presentación de oferta" justo antes del cierre (en un caso de Corpocaldas, 1 hora antes, cuando el proceso llevaba 22 días publicado). Así, **el 100% de las alertas de plazo en modalidades con varias fases eran falsas**. Ahora el plazo se cuenta desde la primera publicación de cualquier fase, y hay una prueba para ese caso.
+
+## Revisión manual
+
+`uv run revision/muestra.py` genera [revision/muestra_plazo_corto.csv](revision/muestra_plazo_corto.csv): 20 procesos con ambas alertas, estratificados por modalidad y reproducibles (ordenados por hash del id). Las columnas `revision_*` se llenan a mano después de abrir el `enlace` en SECOP II.
 
 Lección de esta primera regla: con el tope legal estricto (100 SMMLV) salían 51 contratos, pero 48 lo superaban solo entre 1,0 y 1,5 veces, que es lo que se explica por las adiciones legales de hasta el 50%. Una regla ingenua habría marcado 48 falsos positivos.
 
@@ -58,8 +64,8 @@ Lección de esta primera regla: con el tope legal estricto (100 SMMLV) salían 5
 
 ## Siguientes pasos
 
-1. **Validar a mano** una muestra de los 295 procesos en SECOP II. En particular, confirmar que `fecha_de_publicacion_del` es la primera publicación: hay selecciones abreviadas con 0,1 días de plazo, que podrían ser reales o un artefacto de las fases.
-2. Más reglas de calidad de datos: fechas incoherentes (cierre antes de publicar), adjudicados con 0 oferentes y topes en otras modalidades.
+1. **Llenar la revisión manual** de la muestra y medir cuántas alertas se sostienen.
+2. Más reglas de calidad de datos: fechas incoherentes (cierre antes de publicar), adjudicados con 0 oferentes, procesos adjudicados por $1 y topes en otras modalidades.
 3. Combinar las alertas en una priorización explicable (cuántas alertas tiene cada proceso y cuáles).
 4. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
