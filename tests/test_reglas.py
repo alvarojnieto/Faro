@@ -112,16 +112,19 @@ def test_proceso_cierre_antes_de_publicar(con):
 
 def test_plazo_corto(con):
     mc = "Mínima cuantía"
-    # Jueves 1 a domingo 11 de enero de 2026: 7 días hábiles = 70 horas hábiles.
-    normales = [(f"normal_{i}", "E", mc, "Si", 2, 1e6, "2026-01-01", "2026-01-11") for i in range(30)]
-    # Horas hábiles: [10, 10, 70 x 30]; el percentil 5 es 43. Solo los dos de 10 horas quedan por debajo.
+    # Lunes 2 a viernes 6 de febrero de 2026 a las 00:00 (sin festivos): lunes a jueves = 40 horas hábiles.
+    normales = [(f"normal_{i}", "E", mc, "Si", 2, 1e6, "2026-02-02", "2026-02-06") for i in range(60)]
+    # Horas hábiles: [10, 10, 30, 40 x 60]; el percentil 5 es 40.
     assert marcados(
         con, "plazo_corto", PROCESO,
         *normales,
-        ("un_dia", "E", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-02"),
+        ("un_dia", "E", mc, "Si", 1, 1e6, "2026-02-03", "2026-02-04"),
         # Patrón de La Dorada: jueves 19:00 a sábado 08:00 son 37 horas en el calendario, pero solo las
         # 10 horas hábiles del viernes.
-        ("de_noche", "E", mc, "Si", 1, 1e6, "2026-01-08 19:00", "2026-01-10 08:00"),
+        ("de_noche", "E", mc, "Si", 1, 1e6, "2026-02-05 19:00", "2026-02-07 08:00"),
+        # Viernes 9 a viernes 16 de enero: lunes a jueves serían 40 horas, pero el lunes 12 es festivo (Reyes),
+        # así que son 30. Sin descontar festivos no se marcaría.
+        ("con_festivo", "E", mc, "Si", 1, 1e6, "2026-01-09 18:00", "2026-01-16 08:00"),
         # Caso real (Corpocaldas): con varias fases el plazo no se puede medir con los datos abiertos
         # (la fila de oferta se publica 1 hora antes del cierre), así que no se marca.
         ("varias_fases", "E", mc, "No", 0, 1e6, "2026-01-01 08:00", "2026-01-23 15:00"),
@@ -129,7 +132,7 @@ def test_plazo_corto(con):
         ("cierre_antes_de_publicar", "E", mc, "Si", 1, 1e6, "2026-01-10", "2026-01-01"),
         ("sin_cierre", "E", mc, "Si", 1, 1e6, "2026-01-01", None),
         ("no_adjudicado", "E", mc, "No", 1, 1e6, "2026-01-01", "2026-01-02"),
-    ) == {"un_dia", "de_noche"}
+    ) == {"un_dia", "de_noche", "con_festivo"}
 
 
 def test_todas_las_reglas_declaran_tipo():

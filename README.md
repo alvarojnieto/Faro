@@ -38,10 +38,10 @@ uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 | `proceso_adjudicado_sin_oferentes` | Calidad de datos | 381 procesos competitivos adjudicados sin oferentes registrados |
 | `proceso_cierre_antes_de_publicar` | Calidad de datos | 4 procesos competitivos que cierran antes de publicarse |
 | `unico_oferente` | Alerta | 4.456 procesos competitivos adjudicados con un solo oferente |
-| `plazo_corto` | Alerta | 453 procesos de una sola fase en el 5% con menos horas hábiles para ofertar de su modalidad (menos de 14 en mínima cuantía) |
-| `unico_oferente` + `plazo_corto` | Combinación | **235 procesos** (todos de mínima cuantía) |
+| `plazo_corto` | Alerta | 410 procesos de una sola fase en el 5% con menos horas hábiles para ofertar de su modalidad (12 o menos en mínima cuantía) |
+| `unico_oferente` + `plazo_corto` | Combinación | **216 procesos** (todos de mínima cuantía) |
 
-Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 235 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
+Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 216 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
 
 ### Cómo se validó `plazo_corto`
 
@@ -55,12 +55,12 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 
 | | Procesos |
 |---|---|
-| Con alguna alerta | 4.674 |
-| Excluidos por errores de datos | 28 |
-| **En la priorización** | **4.646** |
-| Con 2 alertas (`unico_oferente` + `plazo_corto`) | 235, todos de mínima cuantía |
+| Con alguna alerta | 4.650 |
+| Excluidos por errores de datos | 25 |
+| **En la priorización** | **4.625** |
+| Con 2 alertas (`unico_oferente` + `plazo_corto`) | 216, todos de mínima cuantía |
 
-El Municipio de La Dorada concentra 108 de los 235 procesos con 2 alertas (46%). Eso sugiere una práctica de la entidad más que casos aislados.
+El Municipio de La Dorada concentra 101 de los 216 procesos con 2 alertas (47%). Eso sugiere una práctica de la entidad más que casos aislados.
 
 ### Por entidad
 
@@ -68,17 +68,17 @@ El Municipio de La Dorada concentra 108 de los 235 procesos con 2 alertas (46%).
 
 | Entidad | Procesos | Con 2 alertas | Con alguna alerta |
 |---|---|---|---|
-| Municipio La Dorada | 438 | **24,7%** | 69,9% |
-| Instituto de Atención a la Familia | 59 | 6,8% | 27,1% |
+| Municipio La Dorada | 438 | **23,1%** | 69,2% |
+| Instituto de Atención a la Familia | 59 | 5,1% | 25,4% |
+| Alcaldía de Norcasia | 180 | 5,0% | 58,9% |
 | Alcaldía de Villamaría | 661 | 4,8% | 46,1% |
-| Alcaldía de Norcasia | 180 | 4,4% | 57,8% |
-| *Todo Caldas* | | *1,8%* | *36,6%* |
+| *Todo Caldas* | | *1,7%* | *36,4%* |
 
-La Dorada tiene unas 14 veces la tasa de Caldas de procesos con 2 alertas. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
+La Dorada tiene unas 13 veces la tasa de Caldas de procesos con 2 alertas. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
 ### El caso de La Dorada
 
-En mínima cuantía de una sola fase:
+En mínima cuantía de una sola fase (esta tabla se calculó sin descontar festivos):
 
 | | La Dorada | Resto de Caldas |
 |---|---|---|
@@ -89,7 +89,7 @@ En mínima cuantía de una sola fase:
 
 El patrón típico es publicar entre las 6 y las 8 de la noche y cerrar a las 8 de la mañana dos días después: en el calendario parecen casi 2 días, pero es más o menos una jornada hábil. Por eso `plazo_corto` mide en horas hábiles y no en días calendario.
 
-¿Cumple el mínimo legal? El art. 2.2.1.2.1.5.2 del Decreto 1082 de 2015 (modificado por el Decreto 1860 de 2021) exige al menos un día hábil para presentar ofertas en mínima cuantía, pero Colombia Compra Eficiente lo ha interpretado de formas distintas (conceptos C-419 de 2020 y C-1495 de 2025). Casi todos los procesos de La Dorada tienen al menos una jornada hábil, así que parecen estar en el mínimo, no por debajo. En todo Caldas hay 12 procesos de mínima cuantía con menos de 10 horas hábiles. Faro no afirma incumplimientos legales.
+¿Cumple el mínimo legal? El art. 2.2.1.2.1.5.2 del Decreto 1082 de 2015 (modificado por el Decreto 1860 de 2021) exige al menos un día hábil para presentar ofertas en mínima cuantía, pero Colombia Compra Eficiente lo ha interpretado de formas distintas (conceptos C-419 de 2020 y C-1495 de 2025). Casi todos los procesos de La Dorada tienen al menos una jornada hábil, así que parecen estar en el mínimo, no por debajo. En todo Caldas hay 15 procesos de mínima cuantía con menos de 10 horas hábiles. Faro no afirma incumplimientos legales.
 
 ## Revisión manual
 
@@ -118,10 +118,9 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Revisar a mano una muestra de los 226 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
-2. Descontar festivos en las horas hábiles (`referencias/festivos.csv`).
-3. Alerta candidata: 159 contratos cuyo inicio es más de 30 días anterior a la firma (ejecutar antes de firmar es irregular). Antes de escribirla, revisar a mano si es un error de digitación o una práctica real.
-4. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
+1. Revisar a mano una muestra de los 216 procesos de mínima cuantía con ambas alertas: ¿el plazo corto y el único oferente esconden algo, o son normales en contratos pequeños?
+2. Alerta candidata: 159 contratos cuyo inicio es más de 30 días anterior a la firma (ejecutar antes de firmar es irregular). Antes de escribirla, revisar a mano si es un error de digitación o una práctica real.
+3. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos
 

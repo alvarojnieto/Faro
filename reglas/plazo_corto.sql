@@ -1,9 +1,10 @@
 -- Tipo: alerta de contratación (bandera roja de Open Contracting: plazo corto para presentar ofertas).
 -- No compara contra el mínimo legal: compara cada proceso con los de su misma modalidad y marca el 5% más corto.
--- Plazo = horas hábiles (lunes a viernes, 8:00 a 18:00) entre la publicación y el cierre de ofertas. Se usan horas
--- hábiles y no días calendario porque publicar a las 7 p. m. y cerrar a las 8 a. m. dos días después parece casi
--- 2 días, pero deja una jornada para preparar la oferta (patrón típico de La Dorada; ver README).
--- shortcut: no descuenta festivos; agregar referencias/festivos.csv si los casos cerca del umbral lo ameritan.
+-- Plazo = horas hábiles (lunes a viernes no festivos, 8:00 a 18:00) entre la publicación y el cierre de ofertas.
+-- Se usan horas hábiles y no días calendario porque publicar a las 7 p. m. y cerrar a las 8 a. m. dos días después
+-- parece casi 2 días, pero deja una jornada para preparar la oferta (patrón típico de La Dorada; ver README).
+-- Los festivos vienen de referencias/festivos.csv: generada con la librería holidays 0.107 y verificada contra
+-- api-colombia.com (idéntica en 2017-2027) y contra la Ley 2578 de 2026 (nuevo festivo de Chiquinquirá).
 -- Solo procesos de UNA fase (casi todos de mínima cuantía). La revisión manual de 20 procesos en SECOP II
 -- (revision/muestra_plazo_corto.csv) mostró que en una fase la medición es correcta (4 de 4), y que en procesos
 -- con varias fases ninguna medición sirve (0 de 16): el plazo real empieza en el acto de apertura, una fecha
@@ -26,10 +27,11 @@ horas AS (
     SELECT
         p.*,
         -- Cada marca de hora h representa la hora que termina en h: cuenta si cae entre 9:00 y 18:00 (o sea,
-        -- trabajo de 8:00 a 18:00) de lunes a viernes.
+        -- trabajo de 8:00 a 18:00) de lunes a viernes no festivos.
         (SELECT count(*)
          FROM generate_series(date_trunc('hour', p.publicacion) + INTERVAL 1 HOUR, p.cierre, INTERVAL 1 HOUR) g(h)
-         WHERE isodow(h) <= 5 AND hour(h) BETWEEN 9 AND 18) AS horas_habiles
+         WHERE isodow(h) <= 5 AND hour(h) BETWEEN 9 AND 18
+           AND h::DATE NOT IN (SELECT fecha FROM festivos)) AS horas_habiles
     FROM portafolios p
 ),
 umbral AS (
