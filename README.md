@@ -44,7 +44,7 @@ El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica 
 | `proceso_cierre_antes_de_publicar` | Calidad de datos | 4 procesos competitivos que cierran antes de publicarse |
 | `unico_oferente` | Alerta | 4.456 procesos competitivos adjudicados con un solo oferente |
 | `plazo_corto` | Alerta | 410 procesos de una sola fase en el 5% con menos horas hábiles para ofertar de su modalidad (12 o menos en mínima cuantía) |
-| `ganador_recurrente` | Alerta | 654 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
+| `ganador_recurrente` | Alerta | 644 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
 | `unico_oferente` + `plazo_corto` | Combinación | **216 procesos** (todos de mínima cuantía) |
 | `junto_al_tope_mismo_ganador` | Alerta | 102 procesos de mínima cuantía al 95% o más del tope de la entidad, cuyo ganador recibió otro contrato así de la misma entidad en 30 días |
 | 3 alertas o más | Combinación | **79 procesos**, 58 de ellos de La Dorada; los 10 con las 4 alertas son todos de La Dorada |
@@ -63,28 +63,28 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 
 | | Procesos |
 |---|---|
-| Con alguna alerta | 4.680 |
+| Con alguna alerta | 4.681 |
 | Excluidos por errores de datos | 25 |
-| **En la priorización** | **4.655** |
+| **En la priorización** | **4.656** |
 | Con 4 alertas | 10 (todos de La Dorada) |
 | Con 3 alertas | 69 |
-| Con 2 alertas | 772 |
-| Con 1 alerta | 3.804 |
+| Con 2 alertas | 762 |
+| Con 1 alerta | 3.815 |
 
 Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. "2 alertas" significa entonces un solo oferente más otra señal (plazo corto o ganador recurrente).
 
 ### Por entidad
 
-`por_entidad()` compara, para cada entidad (por NIT, porque los nombres varían), qué proporción de sus procesos competitivos adjudicados está en la priorización, frente a la proporción de todo Caldas. Solo muestra entidades con 20 procesos o más: con pocos casos, un solo proceso da tasas extremas. Las 52 entidades que cumplen ese mínimo cubren el 99% de los procesos.
+`por_entidad()` compara, para cada entidad (identificada por el `codigo_entidad` de SECOP y no por NIT: la Alcaldía y la Personería de un municipio, por ejemplo, comparten NIT), qué proporción de sus procesos competitivos adjudicados está en la priorización, frente a la proporción de todo Caldas. Solo muestra entidades con 20 procesos o más: con pocos casos, un solo proceso da tasas extremas. 57 entidades cumplen ese mínimo.
 
 | Entidad | Procesos | Con 2 alertas o más | Con alguna alerta |
 |---|---|---|---|
-| Municipio de Viterbo | 293 | **36,5%** | 63,1% |
-| Municipio La Dorada | 438 | **34,9%** | 70,5% |
-| Alcaldía de Manzanares | 495 | **34,9%** | 60,2% |
-| Municipio de Victoria | 334 | 28,7% | 86,2% |
-| Municipio de Pensilvania | 245 | 27,3% | 54,7% |
-| *Todo Caldas* | | *6,7%* | *36,6%* |
+| Municipio de Viterbo | 289 | **37,0%** | 63,0% |
+| Municipio La Dorada | 436 | **35,1%** | 70,6% |
+| Alcaldía de Manzanares | 487 | **34,9%** | 60,2% |
+| Municipio de Victoria | 326 | 29,1% | 86,2% |
+| Municipio de Pensilvania | 239 | 28,0% | 55,2% |
+| *Todo Caldas* | | *6,6%* | *36,6%* |
 
 Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es donde más se juntan las señales: 58 de los 79 procesos con 3 alertas o más son suyos, incluidos los 10 que tienen las 4. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
@@ -149,6 +149,10 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 - Hay valores imposibles (ver la regla `minima_cuantia_sobre_tope`). El primer filtro de Faro debe separar **errores de datos** de **anomalías de contratación**.
 - La cobertura es desigual: Aguadas (29), Samaná (15) y Marulanda (4) casi no aparecen en SECOP II. Hay que revisar SECOP I antes de comparar municipios.
 - `ultima_actualizacion` está vacía en el 31,8% de los contratos.
+
+## Errores corregidos
+
+**Entidades que comparten NIT.** Hasta el 2026-11-28 las entidades se identificaban por NIT. Pero varias entidades lo comparten: la Alcaldía de Manzanares (1.784 registros) y la Personería de Manzanares (14) usan el NIT del municipio. Se mezclaban sus procesos y se mostraba uno de los nombres al azar, así que el sitio llegó a atribuir a la Personería los números de la Alcaldía. Ahora se usa `codigo_entidad` (333 entidades en Caldas frente a 301 NITs) y se muestra el nombre más frecuente de cada una. Una prueba lo cubre.
 
 ## Alertas descartadas
 

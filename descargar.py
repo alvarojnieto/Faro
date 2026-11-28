@@ -28,7 +28,7 @@ DATASETS = {
     ]),
     # Un portafolio (id_del_portafolio = contratos.proceso_de_compra) puede tener varias filas, una por fase.
     "procesos": ("p6dx-8zbt", "departamento_entidad='Caldas'", [
-        "id_del_proceso", "id_del_portafolio", "entidad", "nit_entidad", "ciudad_entidad",
+        "id_del_proceso", "id_del_portafolio", "entidad", "nit_entidad", "codigo_entidad", "ciudad_entidad",
         "modalidad_de_contratacion", "fase", "estado_del_procedimiento", "adjudicado",
         "fecha_de_publicacion_del", "fecha_de_ultima_publicaci", "fecha_de_recepcion_de",
         "precio_base", "valor_total_adjudicacion", "proveedores_invitados", "proveedores_que_manifestaron",

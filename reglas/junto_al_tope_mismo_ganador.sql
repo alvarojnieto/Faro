@@ -4,12 +4,13 @@
 -- (Ley 1150 de 2007, art. 2): 28, 45, 65, 85 o 100 SMMLV. El presupuesto no está en los datos, así que el tope se
 -- deduce solo cuando la entidad lo demostró: su adjudicación máxima del año cae a menos del 2% de un tramo (en
 -- La Dorada es exactamente 28,000 SMMLV todos los años). Junto al tope = 95% del tope o más.
+-- La entidad se identifica por codigo_entidad de SECOP, no por NIT: varias entidades comparten NIT.
 -- Comprar junto al tope, por sí solo, no se marca: en Caldas pasa en el 9% de los procesos de mínima cuantía.
 WITH mc AS (
     SELECT
         pr.id_del_portafolio,
         any_value(pr.entidad) AS entidad,
-        any_value(pr.nit_entidad) AS nit,
+        any_value(pr.codigo_entidad) AS codigo,
         min(pr.fecha_de_publicacion_del) AS publicacion,
         year(min(pr.fecha_de_publicacion_del)) AS anio,
         max(pr.valor_total_adjudicacion) AS valor,
@@ -22,19 +23,19 @@ WITH mc AS (
 ),
 maximos AS (
     -- Valores sobre 100 SMMLV son errores de datos (ver minima_cuantia_sobre_tope) y no definen el tope.
-    SELECT mc.nit, mc.anio, max(mc.valor / s.valor) AS max_smmlv, any_value(s.valor) AS smmlv
+    SELECT mc.codigo, mc.anio, max(mc.valor / s.valor) AS max_smmlv, any_value(s.valor) AS smmlv
     FROM mc JOIN smmlv s ON s.anio = mc.anio
     WHERE mc.valor / s.valor <= 100
-    GROUP BY mc.nit, mc.anio
+    GROUP BY mc.codigo, mc.anio
 ),
 topes AS (
-    SELECT m.nit, m.anio, t.tramo, t.tramo * m.smmlv AS tope
+    SELECT m.codigo, m.anio, t.tramo, t.tramo * m.smmlv AS tope
     FROM maximos m
     JOIN (SELECT unnest([28, 45, 65, 85, 100]) AS tramo) t ON abs(m.max_smmlv - t.tramo) / t.tramo < 0.02
 ),
 junto AS (
     SELECT mc.*, t.tramo, t.tope
-    FROM mc JOIN topes t USING (nit, anio)
+    FROM mc JOIN topes t USING (codigo, anio)
     WHERE mc.valor >= 0.95 * t.tope AND mc.ganador IS NOT NULL
 )
 SELECT
@@ -47,7 +48,7 @@ SELECT
         || ' contrato(s) más junto al tope de esta entidad en 30 días' AS porque
 FROM junto a
 JOIN junto b
-  ON a.nit = b.nit AND a.ganador = b.ganador AND a.id_del_portafolio <> b.id_del_portafolio
+  ON a.codigo = b.codigo AND a.ganador = b.ganador AND a.id_del_portafolio <> b.id_del_portafolio
  AND abs(date_diff('day', a.publicacion, b.publicacion)) <= 30
 GROUP BY a.id_del_portafolio
 ORDER BY otros_30_dias DESC, valor DESC

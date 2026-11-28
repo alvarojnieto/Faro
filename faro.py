@@ -94,7 +94,10 @@ def priorizar(con):
 
 
 def por_entidad(con, minimo=20):
-    """Proporción de procesos competitivos adjudicados de cada entidad (por NIT) que están en la priorización.
+    """Proporción de procesos competitivos adjudicados de cada entidad que están en la priorización.
+
+    La entidad es codigo_entidad de SECOP, no el NIT: varias entidades comparten NIT (Alcaldía y Personería de un
+    municipio). Se muestra su nombre más frecuente, porque el mismo código aparece con varias grafías.
 
     Entidades con menos de `minimo` procesos no se muestran: con pocos casos, un solo proceso da tasas extremas.
     shortcut: el denominador incluye los procesos excluidos por errores de datos (~0,3% en Caldas); restarlos
@@ -103,7 +106,7 @@ def por_entidad(con, minimo=20):
     priorizar(con).create_view("priorizacion")
     return con.sql(f"""
         WITH base AS (
-            SELECT id_del_portafolio, any_value(nit_entidad) AS nit, any_value(entidad) AS entidad
+            SELECT id_del_portafolio, any_value(codigo_entidad) AS codigo, any_value(entidad) AS entidad
             FROM procesos
             WHERE modalidad_de_contratacion IN (SELECT modalidad FROM modalidades_competitivas)
             GROUP BY id_del_portafolio
@@ -111,20 +114,20 @@ def por_entidad(con, minimo=20):
         ),
         conteo AS (
             SELECT
-                b.nit,
-                any_value(b.entidad) AS entidad,
+                b.codigo,
+                mode(b.entidad) AS entidad,
                 count(*) AS procesos,
                 count(p.id_del_portafolio) AS con_alerta,
                 count(*) FILTER (WHERE p.n_alertas >= 2) AS con_2_alertas
             FROM base b
             LEFT JOIN priorizacion p USING (id_del_portafolio)
-            GROUP BY b.nit
+            GROUP BY b.codigo
         ),
         caldas AS (
             SELECT sum(con_alerta) / sum(procesos) AS tasa, sum(con_2_alertas) / sum(procesos) AS tasa_2 FROM conteo
         )
         SELECT
-            c.nit,
+            c.codigo,
             c.entidad,
             c.procesos,
             c.con_alerta,
@@ -136,7 +139,7 @@ def por_entidad(con, minimo=20):
                 || round(100 * c.con_alerta / c.procesos, 1) || '% frente a ' || round(100 * k.tasa, 1) || '%' AS porque
         FROM conteo c, caldas k
         WHERE c.procesos >= {int(minimo)}
-        ORDER BY tasa_2_alertas DESC, tasa DESC, c.nit
+        ORDER BY tasa_2_alertas DESC, tasa DESC, c.codigo
     """)
 
 

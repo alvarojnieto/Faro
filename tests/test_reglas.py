@@ -13,7 +13,7 @@ def con():
     con.execute("""CREATE TABLE procesos (
         id_del_portafolio VARCHAR, entidad VARCHAR, modalidad_de_contratacion VARCHAR, adjudicado VARCHAR,
         proveedores_unicos_con BIGINT, valor_total_adjudicacion DOUBLE,
-        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR, nit_entidad VARCHAR)""")
+        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR, nit_entidad VARCHAR, codigo_entidad VARCHAR)""")
     return con
 
 
@@ -161,10 +161,11 @@ def test_priorizar(con):
 def test_por_entidad(con):
     mc = "Mínima cuantía"
     con.executemany(
-        "INSERT INTO procesos (id_del_portafolio, entidad, nit_entidad, modalidad_de_contratacion, adjudicado, "
-        "proveedores_unicos_con, valor_total_adjudicacion, fecha_de_publicacion_del, fecha_de_recepcion_de) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
-            # Entidad A: 20 procesos, 1 con dos alertas. El nombre cambia entre filas; la llave es el NIT.
+        "INSERT INTO procesos (id_del_portafolio, entidad, codigo_entidad, modalidad_de_contratacion, adjudicado, "
+        "proveedores_unicos_con, valor_total_adjudicacion, fecha_de_publicacion_del, fecha_de_recepcion_de, nit_entidad) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'mismo_nit')", [
+            # Entidad A: 20 procesos, 1 con dos alertas. El nombre cambia entre filas; la llave es el código de
+            # entidad, y se muestra el nombre más frecuente. A y B comparten NIT, pero son entidades distintas.
             *[(f"a_{i}", "Alcaldía A", "1", mc, "Si", 2, 1e6, "2026-01-01", "2026-01-11") for i in range(19)],
             ("a_dos_alertas", "ALCALDIA A", "1", mc, "Si", 1, 1e6, "2026-01-01", "2026-01-02"),
             # Entidad B: 2 procesos, 1 con una alerta.
@@ -174,7 +175,7 @@ def test_por_entidad(con):
             ("b_no_adjudicado", "Hospital B", "2", mc, "No", 3, 1e6, "2026-01-01", "2026-01-11"),
         ])
     filas = por_entidad(con, minimo=2).fetchall()
-    assert [f[:5] for f in filas] == [("1", filas[0][1], 20, 1, 1), ("2", "Hospital B", 2, 1, 0)]
+    assert [f[:5] for f in filas] == [("1", "Alcaldía A", 20, 1, 1), ("2", "Hospital B", 2, 1, 0)]
     assert filas[0][7].startswith("1 de 20 procesos competitivos (5.0%) tienen 2 alertas")
     # Con el mínimo por defecto (20), la entidad B no aparece.
     assert [f[0] for f in por_entidad(con).fetchall()] == ["1"]
@@ -189,12 +190,13 @@ def test_ganador_recurrente(con):
         ("e1_2024", "1", mc, "Si", 1, "2024-03-01"),
         # Entidad 1, 2025: X gana con 2 oferentes -> hubo competencia, ni se marca ni suma.
         ("e1_competido", "1", mc, "Si", 2, "2025-03-01"),
-        # Entidad 2, 2025: X gana 4 -> no llega a 5 en esa entidad.
+        # Entidad 2, 2025: X gana 4 -> no llega a 5 en esa entidad, aunque comparte NIT con la entidad 1
+        # (como la Alcaldía y la Personería de un municipio): se cuenta por código de entidad, no por NIT.
         *[(f"e2_2025_{i}", "2", mc, "Si", 1, "2025-03-01") for i in range(4)],
     ]
     con.executemany(
-        "INSERT INTO procesos (id_del_portafolio, nit_entidad, modalidad_de_contratacion, adjudicado, "
-        "proveedores_unicos_con, fecha_de_publicacion_del) VALUES (?, ?, ?, ?, ?, ?)", procesos)
+        "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
+        "proveedores_unicos_con, fecha_de_publicacion_del, nit_entidad) VALUES (?, ?, ?, ?, ?, ?, 'mismo_nit')", procesos)
     con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, 'X')",
                     [(f"c_{p[0]}", p[0]) for p in procesos])
     filas = ejecutar(con, "ganador_recurrente").fetchall()
@@ -221,7 +223,7 @@ def test_junto_al_tope_mismo_ganador(con):
         ("e3_b", "3", "X", 30_000_000, "2026-03-05"),
     ]
     con.executemany(
-        "INSERT INTO procesos (id_del_portafolio, nit_entidad, modalidad_de_contratacion, adjudicado, "
+        "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
         "valor_total_adjudicacion, fecha_de_publicacion_del) VALUES (?, ?, ?, 'Si', ?, ?)",
         [(p, nit, mc, v, f) for p, nit, _, v, f in procesos])
     con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, ?)",
