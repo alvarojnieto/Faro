@@ -117,7 +117,7 @@ def por_entidad(con, minimo=20):
             round(c.con_alerta / c.procesos, 3) AS tasa,
             round(c.con_2_alertas / c.procesos, 3) AS tasa_2_alertas,
             c.con_2_alertas || ' de ' || c.procesos || ' procesos competitivos (' || round(100 * c.con_2_alertas / c.procesos, 1)
-                || '%) tienen 2 alertas; en Caldas es ' || round(100 * k.tasa_2, 1) || '%. Con alguna alerta: '
+                || '%) tienen 2 alertas o más; en Caldas es ' || round(100 * k.tasa_2, 1) || '%. Con alguna alerta: '
                 || round(100 * c.con_alerta / c.procesos, 1) || '% frente a ' || round(100 * k.tasa, 1) || '%' AS porque
         FROM conteo c, caldas k
         WHERE c.procesos >= {int(minimo)}

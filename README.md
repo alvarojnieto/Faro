@@ -39,7 +39,9 @@ uv run pytest         # pruebas; también corren en GitHub Actions en cada push
 | `proceso_cierre_antes_de_publicar` | Calidad de datos | 4 procesos competitivos que cierran antes de publicarse |
 | `unico_oferente` | Alerta | 4.456 procesos competitivos adjudicados con un solo oferente |
 | `plazo_corto` | Alerta | 410 procesos de una sola fase en el 5% con menos horas hábiles para ofertar de su modalidad (12 o menos en mínima cuantía) |
+| `ganador_recurrente` | Alerta | 654 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
 | `unico_oferente` + `plazo_corto` | Combinación | **216 procesos** (todos de mínima cuantía) |
+| Las 3 alertas | Combinación | **55 procesos**, 53 de ellos de La Dorada |
 
 Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 216 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
 
@@ -58,23 +60,26 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 | Con alguna alerta | 4.650 |
 | Excluidos por errores de datos | 25 |
 | **En la priorización** | **4.625** |
-| Con 2 alertas (`unico_oferente` + `plazo_corto`) | 216, todos de mínima cuantía |
+| Con 3 alertas | 55 (53 de La Dorada) |
+| Con 2 alertas | 760 |
+| Con 1 alerta | 3.810 |
 
-El Municipio de La Dorada concentra 101 de los 216 procesos con 2 alertas (47%). Eso sugiere una práctica de la entidad más que casos aislados.
+Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. "2 alertas" significa entonces un solo oferente más otra señal (plazo corto o ganador recurrente).
 
 ### Por entidad
 
 `por_entidad()` compara, para cada entidad (por NIT, porque los nombres varían), qué proporción de sus procesos competitivos adjudicados está en la priorización, frente a la proporción de todo Caldas. Solo muestra entidades con 20 procesos o más: con pocos casos, un solo proceso da tasas extremas. Las 52 entidades que cumplen ese mínimo cubren el 99% de los procesos.
 
-| Entidad | Procesos | Con 2 alertas | Con alguna alerta |
+| Entidad | Procesos | Con 2 alertas o más | Con alguna alerta |
 |---|---|---|---|
-| Municipio La Dorada | 438 | **23,1%** | 69,2% |
-| Instituto de Atención a la Familia | 59 | 5,1% | 25,4% |
-| Alcaldía de Norcasia | 180 | 5,0% | 58,9% |
-| Alcaldía de Villamaría | 661 | 4,8% | 46,1% |
-| *Todo Caldas* | | *1,7%* | *36,4%* |
+| Municipio de Viterbo | 293 | **36,5%** | 63,1% |
+| Municipio La Dorada | 438 | **33,3%** | 69,2% |
+| Alcaldía de Manzanares | 495 | **32,7%** | 59,4% |
+| Municipio de Victoria | 334 | 28,1% | 85,9% |
+| Municipio de Pensilvania | 245 | 27,3% | 54,7% |
+| *Todo Caldas* | | *6,4%* | *36,4%* |
 
-La Dorada tiene unas 13 veces la tasa de Caldas de procesos con 2 alertas. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
+Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es la única donde se juntan las tres señales: 53 de los 55 procesos con 3 alertas son suyos. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
 ### El caso de La Dorada
 
@@ -142,7 +147,7 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 ## Siguientes pasos
 
-1. Alerta `ganador_recurrente`: el mismo proveedor gana muchos procesos de un solo oferente en la misma entidad (bandera roja de Open Contracting). La alerta va sobre el proceso y la entidad, sin publicar el nombre del proveedor.
+1. Valores agrupados justo bajo el tope de la mínima cuantía (posible fraccionamiento): en La Dorada, cada año entre el 30% y el 52% de sus procesos de mínima cuantía están en el 5% más alto del valor máximo del año.
 2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos

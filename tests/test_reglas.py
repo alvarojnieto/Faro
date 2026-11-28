@@ -9,7 +9,7 @@ def con():
     con.execute("""CREATE TABLE contratos (
         id_contrato VARCHAR, nombre_entidad VARCHAR, modalidad_de_contratacion VARCHAR, tipo_de_contrato VARCHAR,
         valor_del_contrato DOUBLE, fecha_de_firma TIMESTAMP, fecha_de_inicio_del_contrato TIMESTAMP,
-        fecha_de_fin_del_contrato TIMESTAMP, proceso_de_compra VARCHAR)""")
+        fecha_de_fin_del_contrato TIMESTAMP, proceso_de_compra VARCHAR, documento_proveedor VARCHAR)""")
     con.execute("""CREATE TABLE procesos (
         id_del_portafolio VARCHAR, entidad VARCHAR, modalidad_de_contratacion VARCHAR, adjudicado VARCHAR,
         proveedores_unicos_con BIGINT, valor_total_adjudicacion DOUBLE,
@@ -178,3 +178,25 @@ def test_por_entidad(con):
     assert filas[0][7].startswith("1 de 20 procesos competitivos (5.0%) tienen 2 alertas")
     # Con el mínimo por defecto (20), la entidad B no aparece.
     assert [f[0] for f in por_entidad(con).fetchall()] == ["1"]
+
+
+def test_ganador_recurrente(con):
+    mc = "Mínima cuantía"
+    procesos = [
+        # Entidad 1, 2025: el proveedor X gana 5 procesos de un solo oferente -> se marcan los 5.
+        *[(f"e1_2025_{i}", "1", mc, "Si", 1, "2025-03-01") for i in range(5)],
+        # Entidad 1, 2024: X gana 1 -> otro año, no cuenta con los de 2025.
+        ("e1_2024", "1", mc, "Si", 1, "2024-03-01"),
+        # Entidad 1, 2025: X gana con 2 oferentes -> hubo competencia, ni se marca ni suma.
+        ("e1_competido", "1", mc, "Si", 2, "2025-03-01"),
+        # Entidad 2, 2025: X gana 4 -> no llega a 5 en esa entidad.
+        *[(f"e2_2025_{i}", "2", mc, "Si", 1, "2025-03-01") for i in range(4)],
+    ]
+    con.executemany(
+        "INSERT INTO procesos (id_del_portafolio, nit_entidad, modalidad_de_contratacion, adjudicado, "
+        "proveedores_unicos_con, fecha_de_publicacion_del) VALUES (?, ?, ?, ?, ?, ?)", procesos)
+    con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, 'X')",
+                    [(f"c_{p[0]}", p[0]) for p in procesos])
+    filas = ejecutar(con, "ganador_recurrente").fetchall()
+    assert {f[0] for f in filas} == {f"e1_2025_{i}" for i in range(5)}
+    assert filas[0][5] == "El ganador de este proceso ganó 5 procesos competitivos de un solo oferente en esta entidad en 2025"
