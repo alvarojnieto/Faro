@@ -50,8 +50,9 @@ SELECT
     any_value(a.valor) AS valor,
     count(DISTINCT b.id_del_portafolio) AS otros_30_dias,
     'Adjudicado por el ' || round(100 * any_value(a.valor) / any_value(a.tope))::INT || '% del tope de mínima cuantía de la entidad ('
-        || any_value(a.tramo) || ' SMMLV); el mismo ganador recibió ' || count(DISTINCT b.id_del_portafolio)
-        || ' contrato(s) más junto al tope de esta entidad en 30 días' AS porque
+        || any_value(a.tramo) || ' SMMLV); el mismo ganador recibió ' || CASE count(DISTINCT b.id_del_portafolio)
+        WHEN 1 THEN 'otro contrato' ELSE 'otros ' || count(DISTINCT b.id_del_portafolio) || ' contratos' END
+        || ' junto al tope de esta entidad en 30 días' AS porque
 FROM junto a
 JOIN junto b
   ON a.codigo = b.codigo AND a.ganador = b.ganador AND a.id_del_portafolio <> b.id_del_portafolio

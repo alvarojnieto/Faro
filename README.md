@@ -48,10 +48,10 @@ El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica 
 | `proceso_cierre_antes_de_publicar` | Calidad de datos | 4 procesos competitivos que cierran antes de publicarse |
 | `unico_oferente` | Alerta | 4.500 procesos competitivos adjudicados con un solo oferente |
 | `plazo_corto` | Alerta | 546 procesos en el 5% con menos horas hábiles entre la apertura y el cierre, según su modalidad (12 o menos en mínima cuantía, 48 o menos en licitación) |
-| `ganador_recurrente` | Alerta | 647 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
+| `ganador_recurrente` | Alerta | 282 procesos cuyo ganador fue el único oferente en 5 o más procesos de la misma entidad en el año, que suman el 10% o más de los que adjudicó |
 | `unico_oferente` + `plazo_corto` | Combinación | **293 procesos** (216 de mínima cuantía) |
 | `junto_al_tope_mismo_ganador` | Alerta | 102 procesos de mínima cuantía al 95% o más del tope de la entidad, cuyo ganador recibió otro contrato así de la misma entidad en 30 días |
-| 3 alertas o más | Combinación | **93 procesos**, 67 de ellos de La Dorada; los 10 con las 4 alertas son todos de La Dorada |
+| 3 alertas o más | Combinación | **40 procesos**, 29 de ellos de La Dorada; ninguno tiene las 4 |
 
 Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 293 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
 
@@ -71,12 +71,22 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 | Con alguna alerta | 4.783 |
 | Excluidos por errores de datos | 26 |
 | **En la priorización** | **4.757** |
-| Con 4 alertas | 10 (todos de La Dorada) |
-| Con 3 alertas | 83 |
-| Con 2 alertas | 811 |
-| Con 1 alerta | 3.853 |
+| Con 3 alertas | 40 |
+| Con 2 alertas | 562 |
+| Con 1 alerta | 4.155 |
 
-Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. En la práctica, "2 alertas" casi siempre significa un solo oferente más otra señal: solo 5 de los 904 procesos con 2 alertas o más tuvieron varios oferentes.
+Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. En la práctica, "2 alertas" casi siempre significa un solo oferente más otra señal: solo 5 de los 602 procesos con 2 alertas o más tuvieron varios oferentes.
+
+### Por qué `ganador_recurrente` mira el tamaño de la entidad
+
+Hasta la versión 0.5.1 bastaba con ganar 5 procesos en el año. Eso medía sobre todo cuánto compra la entidad: marcaba a quien ganó 5 de 141 en Manzanares (3,5%). Ahora las victorias deben sumar también el 10% de los procesos competitivos del año. El corte es a criterio, y el resultado depende de él:
+
+| Porcentaje mínimo | Ninguno | 5% | **10%** | 15% | 20% |
+|---|---|---|---|---|---|
+| Procesos marcados | 647 | 548 | **282** | 204 | 127 |
+| Entidades | 16 | 16 | **11** | 7 | 4 |
+
+**Contraste.** Las reglas sacan el ganador de los contratos. `uv run revision/contraste_proponentes.py` lo compara con otro conjunto de SECOP, el de proponentes por proceso, que usa su propio código de proveedor. En los 282 procesos coinciden el oferente único, el ganador y las 5 victorias. En `junto_al_tope_mismo_ganador` coincide el ganador en 100 de 102; los otros 2 no están en ese conjunto. Esto confirma el dato, no que haya un problema.
 
 ### Por entidad
 
@@ -84,14 +94,14 @@ Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un
 
 | Entidad | Procesos | Con 2 alertas o más | Con alguna alerta |
 |---|---|---|---|
-| Municipio La Dorada | 440 | **39,1%** | 70,5% |
-| Municipio de Viterbo | 289 | **37,4%** | 63,3% |
-| Alcaldía de Manzanares | 490 | **34,9%** | 60,2% |
-| Municipio de Victoria | 330 | 31,2% | 87,6% |
+| Municipio de Viterbo | 289 | **35,6%** | 63,3% |
+| Municipio La Dorada | 440 | **33,6%** | 70,5% |
 | Municipio de Pensilvania | 243 | 28,0% | 55,1% |
-| *Todo Caldas* | | *7,1%* | *37,2%* |
+| Concejo de La Dorada | 21 | 23,8% | 61,9% |
+| Alcaldía de Norcasia | 180 | 21,7% | 59,4% |
+| *Todo Caldas* | | *4,7%* | *37,2%* |
 
-Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es donde más se juntan las señales: 67 de los 93 procesos con 3 alertas o más son suyos, incluidos los 10 que tienen las 4. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
+Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor fue el único oferente en 41 de los 103 procesos que adjudicó en 2022) y Pensilvania (31 de 91 en 2025). La Dorada es donde más se juntan las señales: 29 de los 40 procesos con 3 alertas son suyos. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
 ### El caso de La Dorada
 
@@ -184,10 +194,9 @@ Las actualizaciones semanales de datos no son versiones: quedan en el historial 
 
 1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
 2. Buscar una forma de probar si el plazo corto reduce la competencia. El [estudio](estudio/competencia.md) encontró que van juntos (4,2 puntos menos de único oferente al duplicar el plazo; 3,4 sin los procesos con adendas), pero eso no prueba que uno cause el otro.
-3. Revisar a mano una muestra de `ganador_recurrente` y otra de `junto_al_tope_mismo_ganador`. Hasta ahora solo se han revisado `plazo_corto` y `unico_oferente`.
-4. Ajustar `ganador_recurrente` al tamaño de la entidad: 5 victorias en un año no significan lo mismo en una que adjudica 20 procesos que en una que adjudica 200.
-5. Que otra persona revise las mismas muestras sin ver los resultados.
-6. Recalcular el índice de VigIA con el plazo corregido, usando sus datos públicos, para saber cuánto cambia.
+3. Revisar a mano [revision/muestra_ganadores.csv](revision/muestra_ganadores.csv): 10 procesos de `ganador_recurrente` y 10 de `junto_al_tope_mismo_ganador`. El dato ya se contrastó; falta ver si hay una explicación sencilla, como un único distribuidor en el municipio.
+4. Que otra persona revise las mismas muestras sin ver los resultados.
+5. Recalcular el índice de VigIA con el plazo corregido, usando sus datos públicos, para saber cuánto cambia.
 
 ## Datos
 

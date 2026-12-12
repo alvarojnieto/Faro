@@ -47,9 +47,9 @@ SELECT
     h.modalidad,
     h.valor,
     h.horas_habiles,
-    h.horas_habiles || ' horas hábiles para ofertar (apertura ' || strftime(h.apertura, '%d/%m %H:%M')
-        || ', cierre ' || strftime(h.cierre, '%d/%m %H:%M') || '); el 95% de los procesos de ' || h.modalidad
-        || ' tuvo ' || round(u.p5, 1) || ' o más' AS porque
+    h.horas_habiles || ' horas hábiles para ofertar (apertura ' || strftime(h.apertura, '%d/%m/%Y %H:%M')
+        || ', cierre ' || strftime(h.cierre, '%d/%m/%Y %H:%M') || '); el 95% de los procesos de ' || h.modalidad
+        || ' tuvo ' || ceil(u.p5)::INT || ' o más' AS porque
 FROM horas h
 JOIN umbral u USING (modalidad)
 WHERE h.horas_habiles < u.p5

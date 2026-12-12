@@ -197,7 +197,7 @@ def test_por_entidad(con):
         ])
     filas = por_entidad(con, minimo=2).fetchall()
     assert [f[:5] for f in filas] == [("1", "Alcaldía A", 20, 1, 1), ("2", "Hospital B", 2, 1, 0)]
-    assert filas[0][7].startswith("1 de 20 procesos competitivos (5.0%) tienen 2 alertas")
+    assert filas[0][7].startswith("1 de 20 procesos competitivos (5,0%) tienen 2 alertas")
     # Con el mínimo por defecto (20), la entidad B no aparece.
     assert [f[0] for f in por_entidad(con).fetchall()] == ["1"]
 
@@ -217,16 +217,20 @@ def test_ganador_recurrente(con):
         # Entidad 3, 2025: X gana 4 solo y un quinto proceso por lotes compartido con Z -> X llega a 5.
         *[(f"e3_2025_{i}", "3", mc, "Si", 1, "2025-03-01") for i in range(4)],
         ("e3_lotes", "3", mc, "Si", 1, "2025-03-01"),
+        # Entidad 4, 2025: X gana 5 solo, pero la entidad adjudicó 51 procesos -> menos del 10%, no se marca.
+        *[(f"e4_2025_{i}", "4", mc, "Si", 1, "2025-03-01") for i in range(5)],
     ]
+    otros = [(f"e4_otro_{i}", "4", mc, "Si", 3, "2025-03-01") for i in range(46)]
     con.executemany(
         "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
-        "proveedores_unicos_con, fecha_de_publicacion_del, nit_entidad) VALUES (?, ?, ?, ?, ?, ?, 'mismo_nit')", procesos)
+        "proveedores_unicos_con, fecha_de_publicacion_del, nit_entidad) VALUES (?, ?, ?, ?, ?, ?, 'mismo_nit')", procesos + otros)
     con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, '1000001')",
                     [(f"c_{p[0]}", p[0]) for p in procesos])
     con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_z', 'e3_lotes', '1000002')")
     filas = ejecutar(con, "ganador_recurrente").fetchall()
     assert {f[0] for f in filas} == {f"e1_2025_{i}" for i in range(5)} | {f"e3_2025_{i}" for i in range(4)} | {"e3_lotes"}
-    assert filas[0][5] == "El ganador de este proceso ganó 5 procesos competitivos de un solo oferente en esta entidad en 2025"
+    assert filas[0][5] == ("El ganador de este proceso ganó, como único oferente, 5 de los 6 procesos competitivos "
+                           "que esta entidad adjudicó en 2025")
 
 
 def test_junto_al_tope_mismo_ganador(con):
