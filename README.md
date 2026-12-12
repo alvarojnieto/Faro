@@ -107,7 +107,9 @@ La Dorada también compra junto al tope: su adjudicación máxima de mínima cua
 
 ## Revisión manual
 
-**Reproducibilidad.** Cada muestra depende de las reglas vigentes cuando se generó y de los datos descargados ese día. Las reglas cambiaron después, así que volver a correr los scripts hoy da otra muestra. Para regenerarlas: `git checkout <commit>` y correr el script con datos de esa fecha. `muestra_plazo_corto.csv` se generó con el commit `6a7b700` y `muestra_dos_alertas.csv` con `1d2eda5`, ambos con datos descargados el 2026-11-27. Los datos crudos no se guardan en el repositorio, así que la reproducción exacta requiere archivar una copia de esos datos (pendiente).
+**Reproducibilidad.** Cada muestra depende de las reglas vigentes cuando se generó y de los datos descargados ese día. Las reglas cambiaron después, así que volver a correr los scripts hoy da otra muestra. Para regenerarlas: `git checkout <commit>` y correr el script con datos de esa fecha. `muestra_plazo_corto.csv` se generó con el commit `6a7b700` y `muestra_dos_alertas.csv` con `1d2eda5`, ambos con datos descargados el 2026-11-27. El 2026-12-12 se comprobó: con esos datos, cada script vuelve a dar los mismos 20 procesos de su muestra (en 2 cambia el enlace, porque el proceso tiene varias fases y cada una tiene el suyo).
+
+`descargar.py` guarda una copia fechada en `data/cortes/<fecha>/` (unos 40 MB por corte). Para analizar un corte: `conectar("data/cortes/2026-11-27")`. Los cortes no se publican, porque traen nombre y documento de proveedores. Las descargas semanales de GitHub Actions no se archivan: de ellas quedan solo las alertas publicadas, en el historial de `docs/`.
 
 [revision/muestra_plazo_corto.csv](revision/muestra_plazo_corto.csv) tiene la muestra de 20 procesos de la versión 2 de `plazo_corto`, con la revisión hecha el 2026-11-27 en las columnas `revision_*` (fechas de publicación y cierre en SECOP II, si el plazo calculado es correcto, y el plazo real desde la apertura). `uv run revision/muestra.py` generó la muestra: está estratificada por modalidad y es reproducible (ordenada por hash del id). Se niega a sobrescribir una muestra ya revisada.
 
@@ -160,9 +162,19 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 **Inicio del contrato más de 30 días antes de la firma** (155 contratos). Ejecutar antes de firmar es irregular, pero casi todos los casos son de los primeros años de SECOP II en Caldas: 4,6% de los contratos firmados en 2018, 5,3% en 2019, 0,8% en 2020 y solo 2 contratos entre 2022 y 2026. No hay errores de año (ningún caso con el mismo día y mes en otro año). Lo más probable es que, mientras se adaptaban a la plataforma, las entidades registraran los contratos tarde, y la "firma" en SECOP sea la fecha del registro. La alerta marcaría ese efecto de adopción, no un riesgo de contratación.
 
+## Versiones
+
+Cada versión tiene un tag `vX.Y.Z` y sus notas en [Releases](https://github.com/alvarojnieto/Faro/releases). El número es el de `pyproject.toml`:
+
+- **Y** sube cuando cambia lo que Faro calcula o hace, por ejemplo con una regla nueva o modificada. Si cambian los resultados, las notas lo dicen.
+- **Z** sube con correcciones que no cambian el método.
+- **X** pasa a 1 cuando el método esté validado y documentado para el trabajo de grado.
+
+Las actualizaciones semanales de datos no son versiones: quedan en el historial de `docs/` con su fecha. Para citar un resultado hacen falta las dos cosas, la versión y la fecha de los datos. Las cifras de este README son del corte del 2026-11-27.
+
 ## Siguientes pasos
 
-1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
+1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
 2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
 
 ## Datos

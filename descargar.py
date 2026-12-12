@@ -1,11 +1,15 @@
 """Descarga SECOP II de Caldas desde datos.gov.co a data/secop2_<dataset>_caldas.parquet.
 
+Guarda también una copia fechada en data/cortes/<fecha>/, para poder repetir un análisis con los datos de ese día.
+
 Uso: uv run descargar.py [contratos|procesos]   (sin argumento descarga ambos)
 """
 import csv
+import datetime
 import io
 import json
 import pathlib
+import shutil
 import sys
 import urllib.parse
 import urllib.request
@@ -69,6 +73,10 @@ def descargar(nombre):
     duckdb.execute(f"COPY (SELECT * FROM read_csv('{salida.as_posix()}', sample_size=-1)) "
                    f"TO '{parquet.as_posix()}' (FORMAT parquet)")
     salida.unlink()
+    # No se publican: traen nombre y documento de proveedores, muchos de ellos personas naturales.
+    corte = parquet.parent / "cortes" / datetime.date.today().isoformat()
+    corte.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(parquet, corte)
     print(f"Listo: {parquet}")
 
 
