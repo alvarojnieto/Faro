@@ -2,7 +2,7 @@
 
 Revisión del 2026-12-12. Responde una pregunta: ¿qué existe ya y qué aporta Faro?
 
-**Respuesta corta.** Marcar riesgo en SECOP no es nuevo, y explicar cada alerta tampoco. Lo que no encontré es un trabajo que verifique si las señales de plazo miden lo que dicen medir, ni uno que analice el plazo de mínima cuantía en horas hábiles. Ahí puede estar el aporte.
+**Respuesta corta.** Marcar riesgo en SECOP no es nuevo, y explicar cada alerta tampoco. Lo que no encontré es un trabajo que verifique si las señales de plazo miden lo que dicen medir. Faro lo hizo con 6.640 procesos ([estudio](estudio/README.md)), y ahí está su aporte.
 
 Es una búsqueda inicial, no una revisión sistemática: "no encontré" no significa "no existe". La última columna de la tabla dice cuánto se leyó de cada fuente.
 
@@ -39,16 +39,16 @@ Es decir, analiza lo que las entidades declaran como riesgo, no cómo se comport
 | Cobertura | Caldas | Bogotá | Todo el país |
 | Explica cada alerta | Sí | Índice por componentes | Sí |
 | Plazo corto, unidad | Horas hábiles, sin festivos | Días | Días calendario |
-| Plazo corto, modalidades | Solo mínima cuantía, en la práctica | Todas | Licitación, selección abreviada y concurso de méritos; **excluye mínima cuantía** |
+| Plazo corto, modalidades | Todas las competitivas | Todas | Licitación, selección abreviada y concurso de méritos; **excluye mínima cuantía** |
 | Revisión contra el registro | 40 procesos, publicados uno por uno | No encontré una revisión manual en el artículo | 147 casos; anuncia la tabla de precisión, aún sin publicar |
 | Código abierto | Sí | Datos y artefactos en Zenodo | No encontré código público |
 | Agrupa por código de entidad y no por NIT | Sí | No revisado | Sí |
 
 ## Dónde puede aportar Faro
 
-**1. El plazo para ofertar se mide mal en procesos con varias fases.** VigIA, cuando un proceso tiene varias fechas de publicación, toma la más antigua (p. 7). Faro hizo lo mismo en su versión 2, y la revisión manual encontró la medición correcta en 0 de 16 procesos con varias fases: el plazo real empieza en el acto de apertura, una fecha que no está en los datos abiertos. En Caldas afecta a **todos** los procesos competitivos que no son de mínima cuantía (2.960 de 2.960 tienen varias fases). Falta comprobar si pasa igual en Bogotá.
+**1. El plazo para ofertar se mide mal en procesos con varias fases, y se puede corregir.** VigIA, cuando un proceso tiene varias fechas de publicación, toma la más antigua (p. 7). Esa fecha es la del proyecto de pliego: frente a la carga de la resolución de apertura acierta el 0,1% de las veces en Caldas y el 0,2% en otros 33 departamentos. Faro propone una medida que acierta el 91,0% y el 83,3%, con datos abiertos y sin abrir la página de cada proceso. En Bogotá, que es lo que analiza VigIA, la mediana del plazo pasa de 25,7 a 11,4 días. Detalle y límites en el [estudio](estudio/README.md). No se volvió a calcular el índice de VigIA con la medida corregida, así que no se sabe cuánto cambiarían sus resultados.
 
-**2. Medir en días esconde los plazos cortos de mínima cuantía.** Con el corte del 2026-12-12, los 411 procesos que marca `plazo_corto` son todos de mínima cuantía:
+**2. Medir en días esconde los plazos cortos de mínima cuantía.** Cuando se hizo esta comparación, `plazo_corto` solo medía procesos de una fase y marcaba 411, todos de mínima cuantía:
 
 - La regla de plazos de PILLAO no los mira, porque excluye esa modalidad.
 - La regla de VigIA marca como extremadamente corto un plazo de cero días. Solo 24 de los 411 duran menos de 24 horas, y ninguno abre y cierra en la misma fecha.
@@ -66,15 +66,15 @@ La exclusión de PILLAO tiene una razón válida: en mínima cuantía el plazo c
 
 ## Debilidades de Faro que un jurado va a señalar
 
-- **Muestra pequeña.** Son 40 procesos, de los cuales 24 son de una sola fase. Hace falta calcular el tamaño de muestra.
+- **La referencia sale de la misma plataforma.** El plazo se validó contra otro dato de SECOP, no contra una fuente externa. La revisión a mano son solo 40 procesos.
 - **Se validó la medición, no el riesgo.** Las revisiones dicen que el dato es correcto, no que la alerta anticipe un problema.
 - **Un solo revisor.** Conviene que otra persona revise los mismos casos sin ver el resultado anterior.
 
 ## Pregunta de investigación propuesta
 
-> ¿Qué tan bien miden los datos abiertos de SECOP II el plazo real para presentar ofertas, y cómo cambia la identificación de plazos cortos según cómo se mida?
+> ¿Qué tan bien miden los datos abiertos de SECOP II el plazo real para presentar ofertas, y cómo cambian las conclusiones sobre competencia cuando se mide bien?
 
-Es acotada, se puede responder con datos públicos, no acusa a nadie y sirve a quienes ya usan esa señal.
+La primera mitad ya tiene una respuesta inicial. La segunda es el siguiente paso: ver si los plazos cortos bien medidos coinciden con tener un solo oferente. Se puede responder con datos públicos, no acusa a nadie y sirve a quienes ya usan esa señal.
 
 ## Pendiente por leer
 

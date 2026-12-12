@@ -13,7 +13,8 @@ def con():
     con.execute("""CREATE TABLE procesos (
         id_del_portafolio VARCHAR, entidad VARCHAR, modalidad_de_contratacion VARCHAR, adjudicado VARCHAR,
         proveedores_unicos_con BIGINT, valor_total_adjudicacion DOUBLE,
-        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR, nit_entidad VARCHAR, codigo_entidad VARCHAR)""")
+        fecha_de_publicacion_del TIMESTAMP, fecha_de_recepcion_de TIMESTAMP, urlproceso VARCHAR, nit_entidad VARCHAR, codigo_entidad VARCHAR,
+        fase VARCHAR DEFAULT 'Presentación de oferta')""")
     return con
 
 
@@ -125,14 +126,34 @@ def test_plazo_corto(con):
         # Viernes 9 a viernes 16 de enero: lunes a jueves serían 40 horas, pero el lunes 12 es festivo (Reyes),
         # así que son 30. Sin descontar festivos no se marcaría.
         ("con_festivo", "E", mc, "Si", 1, 1e6, "2026-01-09 18:00", "2026-01-16 08:00"),
-        # Caso real (Corpocaldas): con varias fases el plazo no se puede medir con los datos abiertos
-        # (la fila de oferta se publica 1 hora antes del cierre), así que no se marca.
-        ("varias_fases", "E", mc, "No", 0, 1e6, "2026-01-01 08:00", "2026-01-23 15:00"),
-        ("varias_fases", "E", mc, "Si", 1, 1e6, "2026-01-23 14:00", "2026-01-23 15:00"),
         ("cierre_antes_de_publicar", "E", mc, "Si", 1, 1e6, "2026-01-10", "2026-01-01"),
         ("sin_cierre", "E", mc, "Si", 1, 1e6, "2026-01-01", None),
         ("no_adjudicado", "E", mc, "No", 1, 1e6, "2026-01-01", "2026-01-02"),
     ) == {"un_dia", "de_noche", "con_festivo"}
+
+
+def test_plazo_corto_varias_fases(con):
+    menor, subasta = "Selección Abreviada de Menor Cuantía", "Selección abreviada subasta inversa"
+    obs, interes, oferta = "Presentación de observaciones", "Manifestación de interés (Menor Cuantía)", "Presentación de oferta"
+    cierre = "2026-02-20"
+    assert marcados(
+        con, "plazo_corto",
+        "procesos (id_del_portafolio, modalidad_de_contratacion, fase, adjudicado, fecha_de_publicacion_del, "
+        "fecha_de_recepcion_de)",
+        *[(f"menor_{i}", menor, interes, "Si", "2026-02-02", cierre) for i in range(60)],
+        *[(f"subasta_{i}", subasta, oferta, "Si", "2026-02-02", cierre) for i in range(60)],
+        # El proyecto de pliego se publicó con tiempo, pero la apertura fue 2 días antes del cierre: es corto.
+        ("apertura_tarde", subasta, obs, "No", "2026-01-05", cierre),
+        ("apertura_tarde", subasta, oferta, "Si", "2026-02-18", cierre),
+        # En menor cuantía el plazo corre desde la manifestación de interés, aunque la fila de oferta se cree
+        # 1 hora antes del cierre (caso real de Corpocaldas).
+        ("oferta_al_final", menor, obs, "No", "2026-01-05", cierre),
+        ("oferta_al_final", menor, interes, "No", "2026-02-02", cierre),
+        ("oferta_al_final", menor, oferta, "Si", "2026-02-19 23:00", cierre),
+        # Sin la fila de manifestación no se sabe cuándo abrió: no se marca, aunque parezca corto.
+        ("sin_manifestacion", menor, obs, "No", "2026-01-05", cierre),
+        ("sin_manifestacion", menor, oferta, "Si", "2026-02-18", cierre),
+    ) == {"apertura_tarde"}
 
 
 def test_todas_las_reglas_declaran_tipo():

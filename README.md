@@ -33,6 +33,7 @@ El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica 
 - `reglas/`: una regla por archivo `.sql`. Cada una devuelve primero el id (`id_del_portafolio` o `id_contrato`) y una columna `porque` con la explicación. La primera línea declara el tipo: `-- Tipo: alerta` o `-- Tipo: calidad de datos` (una prueba lo exige).
 - `referencias/`: tablas de apoyo (SMMLV por año, modalidades competitivas). Cada `.csv` se carga como tabla con el mismo nombre.
 - `docs/`: sitio público estático (`index.html` sin dependencias, más los JSON que escribe `faro.py`). Sin nombres de proveedores. Para verlo: `python -m http.server --directory docs` y abrir http://localhost:8000.
+- `estudio/`: validación de cómo se mide el plazo para ofertar, con 6.640 procesos de todo el país.
 - `ESTADO_DEL_ARTE.md`: qué trabajos y herramientas parecidas existen, y qué aporta Faro.
 - `tests/`: cada regla se prueba con casos que deben marcarse y casos que no.
 
@@ -45,20 +46,21 @@ El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica 
 | `contrato_valor_simbolico` | Calidad de datos | 48 contratos de $1 a $999 (sin contar comodatos ni convenios) |
 | `proceso_adjudicado_sin_oferentes` | Calidad de datos | 381 procesos competitivos adjudicados sin oferentes registrados |
 | `proceso_cierre_antes_de_publicar` | Calidad de datos | 4 procesos competitivos que cierran antes de publicarse |
-| `unico_oferente` | Alerta | 4.456 procesos competitivos adjudicados con un solo oferente |
-| `plazo_corto` | Alerta | 410 procesos de una sola fase en el 5% con menos horas hábiles para ofertar de su modalidad (12 o menos en mínima cuantía) |
-| `ganador_recurrente` | Alerta | 644 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
-| `unico_oferente` + `plazo_corto` | Combinación | **216 procesos** (todos de mínima cuantía) |
+| `unico_oferente` | Alerta | 4.500 procesos competitivos adjudicados con un solo oferente |
+| `plazo_corto` | Alerta | 546 procesos en el 5% con menos horas hábiles entre la apertura y el cierre, según su modalidad (12 o menos en mínima cuantía, 48 o menos en licitación) |
+| `ganador_recurrente` | Alerta | 647 procesos cuyo ganador ganó 5 o más procesos de un solo oferente en la misma entidad y el mismo año |
+| `unico_oferente` + `plazo_corto` | Combinación | **293 procesos** (216 de mínima cuantía) |
 | `junto_al_tope_mismo_ganador` | Alerta | 102 procesos de mínima cuantía al 95% o más del tope de la entidad, cuyo ganador recibió otro contrato así de la misma entidad en 30 días |
-| 3 alertas o más | Combinación | **79 procesos**, 58 de ellos de La Dorada; los 10 con las 4 alertas son todos de La Dorada |
+| 3 alertas o más | Combinación | **93 procesos**, 67 de ellos de La Dorada; los 10 con las 4 alertas son todos de La Dorada |
 
-Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 216 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
+Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licitación pública), así que por sí sola esa alerta no sirve para priorizar. Combinada con un plazo corto, la lista baja a 293 procesos, que es el tipo de lista que alguien puede revisar a mano. `plazo_corto` no afirma que se haya violado un mínimo legal: compara cada proceso con los de su misma modalidad, y por construcción siempre marca un 5%.
 
 ### Cómo se validó `plazo_corto`
 
 1. **Versión 1** (plazo medido con la fila adjudicada): al armar la muestra de revisión, los días calculados no cuadraban con las fechas. SECOP crea la fila de "Presentación de oferta" justo antes del cierre (en un caso de Corpocaldas, 1 hora antes, cuando el proceso llevaba 22 días publicado). Todas las alertas de procesos con varias fases eran falsas.
 2. **Versión 2** (plazo desde la primera publicación de cualquier fase): se revisaron a mano 20 procesos en SECOP II. Las fechas de los datos abiertos coinciden con SECOP, pero en procesos con varias fases el plazo real para ofertar empieza en el **acto de apertura**, no en el proyecto de pliego. Resultado: la medición era correcta en **4 de 4** procesos de una fase y en **0 de 16** con varias fases (que daban de 8 a 23 días cuando el plazo real era de 2 a 8).
-3. **Versión 3** (actual): solo procesos de una fase. La fecha de apertura no está en los datos abiertos, solo en el cronograma de la página de cada proceso, que está protegida por CAPTCHA.
+3. **Versión 3**: solo procesos de una fase, porque se creyó que la fecha de apertura no estaba en los datos abiertos.
+4. **Versión 4** (actual): la apertura sí está. Es la primera publicación de una fase en la que ya se puede participar. Se comparó con la fecha de carga de las resoluciones de apertura: en Caldas acierta el día exacto en el 91% de 2.548 procesos, y en otros 33 departamentos en el 83% de 4.092. Los procesos de menor cuantía sin fila de manifestación de interés no se miden, porque ahí falla casi siempre. Método, tablas y límites en [estudio/README.md](estudio/README.md).
 
 ## Priorización
 
@@ -66,13 +68,13 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 
 | | Procesos |
 |---|---|
-| Con alguna alerta | 4.681 |
-| Excluidos por errores de datos | 25 |
-| **En la priorización** | **4.656** |
+| Con alguna alerta | 4.783 |
+| Excluidos por errores de datos | 26 |
+| **En la priorización** | **4.757** |
 | Con 4 alertas | 10 (todos de La Dorada) |
-| Con 3 alertas | 69 |
-| Con 2 alertas | 762 |
-| Con 1 alerta | 3.815 |
+| Con 3 alertas | 83 |
+| Con 2 alertas | 811 |
+| Con 1 alerta | 3.853 |
 
 Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. "2 alertas" significa entonces un solo oferente más otra señal (plazo corto o ganador recurrente).
 
@@ -82,14 +84,14 @@ Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un
 
 | Entidad | Procesos | Con 2 alertas o más | Con alguna alerta |
 |---|---|---|---|
-| Municipio de Viterbo | 289 | **37,0%** | 63,0% |
-| Municipio La Dorada | 436 | **35,1%** | 70,6% |
-| Alcaldía de Manzanares | 487 | **34,9%** | 60,2% |
-| Municipio de Victoria | 326 | 29,1% | 86,2% |
-| Municipio de Pensilvania | 239 | 28,0% | 55,2% |
-| *Todo Caldas* | | *6,6%* | *36,6%* |
+| Municipio La Dorada | 440 | **39,1%** | 70,5% |
+| Municipio de Viterbo | 289 | **37,4%** | 63,3% |
+| Alcaldía de Manzanares | 490 | **34,9%** | 60,2% |
+| Municipio de Victoria | 330 | 31,2% | 87,6% |
+| Municipio de Pensilvania | 243 | 28,0% | 55,1% |
+| *Todo Caldas* | | *7,1%* | *37,2%* |
 
-Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es donde más se juntan las señales: 58 de los 79 procesos con 3 alertas o más son suyos, incluidos los 10 que tienen las 4. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
+Con `ganador_recurrente` aparecen Viterbo (un mismo proveedor ganó 41 procesos de un solo oferente en un año), Manzanares, Victoria y Pensilvania. La Dorada es donde más se juntan las señales: 67 de los 93 procesos con 3 alertas o más son suyos, incluidos los 10 que tienen las 4. Como `plazo_corto` compara contra el resto de Caldas, una entidad que publica sistemáticamente con plazos cortos domina esa alerta; eso es justo lo que la vista debe mostrar, pero no dice si esos plazos incumplen el mínimo legal.
 
 ### El caso de La Dorada
 
@@ -161,6 +163,8 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 **Entidades que comparten NIT.** Hasta el 2026-11-28 las entidades se identificaban por NIT. Pero varias entidades lo comparten: la Alcaldía de Manzanares (1.784 registros) y la Personería de Manzanares (14) usan el NIT del municipio. Se mezclaban sus procesos y se mostraba uno de los nombres al azar, así que el sitio llegó a atribuir a la Personería los números de la Alcaldía. Ahora se usa `codigo_entidad` (333 entidades en Caldas frente a 301 NITs) y se muestra el nombre más frecuente de cada una. Una prueba lo cubre.
 
+**La fecha de apertura sí estaba en los datos abiertos.** Hasta la versión 0.2.0 este README decía que no, y por eso `plazo_corto` solo miraba mínima cuantía. El error fue buscarla en una columna: está en las filas de cada fase (ver [estudio/README.md](estudio/README.md)).
+
 ## Alertas descartadas
 
 **Inicio del contrato más de 30 días antes de la firma** (155 contratos). Ejecutar antes de firmar es irregular, pero casi todos los casos son de los primeros años de SECOP II en Caldas: 4,6% de los contratos firmados en 2018, 5,3% en 2019, 0,8% en 2020 y solo 2 contratos entre 2022 y 2026. No hay errores de año (ningún caso con el mismo día y mes en otro año). Lo más probable es que, mientras se adaptaban a la plataforma, las entidades registraran los contratos tarde, y la "firma" en SECOP sea la fecha del registro. La alerta marcaría ese efecto de adopción, no un riesgo de contratación.
@@ -173,12 +177,12 @@ Cada versión tiene un tag `vX.Y.Z` y sus notas en [Releases](https://github.com
 - **Z** sube con correcciones que no cambian el método.
 - **X** pasa a 1 cuando el método esté validado y documentado para el trabajo de grado.
 
-Las actualizaciones semanales de datos no son versiones: quedan en el historial de `docs/` con su fecha. Para citar un resultado hacen falta las dos cosas, la versión y la fecha de los datos. Las cifras de este README son del corte del 2026-11-27.
+Las actualizaciones semanales de datos no son versiones: quedan en el historial de `docs/` con su fecha. Para citar un resultado hacen falta las dos cosas, la versión y la fecha de los datos. Las tablas de Reglas, Priorización y Por entidad son del corte del 2026-12-12; el resto del README usa el del 2026-11-27.
 
 ## Siguientes pasos
 
 1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
-2. Comprobar con más procesos cuánto se equivoca el plazo medido en datos abiertos cuando hay varias fases, que es el posible aporte principal (ver [ESTADO_DEL_ARTE.md](ESTADO_DEL_ARTE.md)).
+2. Estudiar si un plazo corto se relaciona con tener un solo oferente, ya con el plazo bien medido en todas las modalidades.
 
 ## Datos
 
