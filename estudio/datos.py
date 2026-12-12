@@ -51,19 +51,22 @@ def reintentar(funcion, *args, **kwargs):
             time.sleep(5 * 2 ** intento)
 
 
-def descargar_procesos(salida):
+def modalidades():
     with (RAIZ / "referencias" / "modalidades_competitivas.csv").open(encoding="utf-8") as f:
-        modalidades = [m["modalidad"] for m in csv.DictReader(f) if m["modalidad"] != "Mínima cuantía"]
+        return [m["modalidad"] for m in csv.DictReader(f)]
+
+
+def descargar_procesos(salida, modalidades, columnas):
     filtro = f"modalidad_de_contratacion in ({','.join(repr(m) for m in modalidades)})"
     total = int(json.loads(reintentar(pedir, "p6dx-8zbt", filtro, "json", **{"$select": "count(*)"}))[0]["count"])
     temporal = salida.with_suffix(".csv")
     filas = 0
     with temporal.open("w", newline="", encoding="utf-8") as f:
         escritor = csv.writer(f)
-        escritor.writerow(COLUMNAS)
+        escritor.writerow(columnas)
         for offset in range(0, total, PAGINA):
             texto = reintentar(pedir, "p6dx-8zbt", filtro, "csv", **{
-                "$select": ",".join(COLUMNAS), "$order": ":id", "$limit": PAGINA, "$offset": offset})
+                "$select": ",".join(columnas), "$order": ":id", "$limit": PAGINA, "$offset": offset})
             lector = csv.reader(io.StringIO(texto))
             next(lector)
             pagina = list(lector)
@@ -115,5 +118,5 @@ def descargar_documentos(procesos, salida):
 
 if __name__ == "__main__":
     CARPETA.mkdir(parents=True, exist_ok=True)
-    descargar_procesos(CARPETA / "procesos.parquet")
+    descargar_procesos(CARPETA / "procesos.parquet", [m for m in modalidades() if m != "Mínima cuantía"], COLUMNAS)
     descargar_documentos(CARPETA / "procesos.parquet", CARPETA / "documentos.csv")

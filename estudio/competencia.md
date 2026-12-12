@@ -4,6 +4,8 @@
 
 Escrito y publicado el 2026-12-12 **antes** de cruzar las dos variables. El historial de git lo prueba: este archivo se subió sin resultados. Cualquier cambio posterior al plan se anota en "Desviaciones".
 
+Una salvedad: en Caldas ya se conocía cuántos procesos tienen a la vez las alertas de plazo corto y único oferente (293 de 546). La prueba limpia es la del resto del país.
+
 **Pregunta.** Entre procesos parecidos de una misma entidad, ¿los que dan menos horas hábiles para ofertar reciben con más frecuencia una sola oferta? ¿Cambia la respuesta si el plazo se mide mal, desde la publicación más antigua?
 
 **Hipótesis.**
