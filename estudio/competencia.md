@@ -53,6 +53,27 @@ Se excluyen:
 
 **Qué no se podrá concluir.** Es una asociación, no una causa. Una entidad puede dar poco plazo porque ya sabe que hay pocos proveedores, o porque la compra es sencilla. Tampoco dice nada sobre la intención de nadie.
 
+## Segunda parte: ¿es por las ampliaciones del plazo?
+
+### Plan
+
+Escrito y publicado el 2026-12-12, después de conocer los resultados de arriba y **antes** de bajar los datos de adendas. Solo se había visto que 17 de 80 procesos de 2024 tenían un archivo de adenda, sin mirar cuántos oferentes tuvieron.
+
+**Problema.** El plazo se mide hasta el cierre final. Si la entidad lo amplía porque hay muchos interesados, la competencia alarga el plazo y la relación aparecería aunque el plazo no importara.
+
+**Prueba.** Repetir la regresión solo con procesos sin ningún archivo cuyo nombre contenga "adenda" (conjuntos "SECOP II - Archivos Descarga"). El cierre se amplía con adenda, así que en esos procesos el plazo final debería ser el original.
+
+- Si la relación desaparece o cae a menos de la mitad, las ampliaciones la explican en buena parte.
+- Si se mantiene en más de la mitad, no alcanzan para explicarla.
+
+**Qué se reporta, salga lo que salga.** Todas las modalidades juntas, mínima cuantía y el resto aparte, los procesos con adenda, y qué porcentaje de procesos con uno y con varios oferentes tuvo adenda.
+
+**Qué no resuelve.** Quitar los procesos con adenda puede sesgar la muestra, porque la adenda misma depende de cuántos interesados hubo. Hay adendas que no cambian el plazo y otras con un nombre de archivo distinto. Y la entidad puede fijar un plazo corto desde el principio porque conoce el mercado.
+
+### Resultado
+
+Pendiente.
+
 ## Límites
 
 - **Puede ir al revés.** Se usa la fecha de cierre final. Si hay muchos interesados y preguntas, la entidad suele ampliar el plazo con una adenda: ahí la competencia alarga el plazo, no al contrario. Los datos abiertos no traen el cierre original, así que no se pudo separar.
