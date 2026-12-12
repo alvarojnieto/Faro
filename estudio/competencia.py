@@ -86,6 +86,8 @@ def tabla(titulo, encabezado, filas):
 
 def fila(con, nombre, filtro="true", x="x"):
     n, g, b, inferior, superior = regresion(con, filtro, x)
+    if g < 30:  # con tan pocas entidades el intervalo no es confiable
+        return nombre, n, g, "muy pocos casos", ""
     return nombre, n, g, coma(b), f"{coma(inferior)} a {coma(superior)}"
 
 
@@ -124,3 +126,30 @@ if __name__ == "__main__":
     tabla("4. Porcentaje con un solo oferente por quinto de plazo (horas hábiles), sin ajustar",
           ["Modalidad", "El más corto", "2", "3", "4", "El más largo"],
           [[m, *[quintos.get((m, q), "") for q in range(1, 6)]] for m in modalidades])
+
+    # Fuera del plan: se agregó después de ver los resultados anteriores.
+    def por_desviacion(x):
+        desviacion = con.execute(f"""SELECT stddev_pop(d) FROM (
+            SELECT {x} - avg({x}) OVER (PARTITION BY celda) AS d, count(*) OVER (PARTITION BY celda) AS n
+            FROM base WHERE {ambas}) WHERE n > 1""").fetchall()[0][0]
+        return f"{x} / {desviacion}"
+
+    tabla("5. Exploratorio: las dos medidas en la misma escala (cambio por una desviación típica dentro de la celda)",
+          [*columnas[:3], "Cambio (puntos)", columnas[4]], [
+              fila(con, "Desde la apertura (Faro)", ambas, por_desviacion("x")),
+              fila(con, "Desde la publicación más antigua", ambas, por_desviacion("x_antigua"))])
+
+    con.execute("""CREATE TABLE corto AS SELECT id,
+        (horas < quantile_cont(horas, 0.05) OVER (PARTITION BY modalidad))::INT AS corto,
+        (horas_antigua < quantile_cont(horas_antigua, 0.05) OVER (PARTITION BY modalidad))::INT AS corto_antigua FROM base""")
+    marcado = "(SELECT {} FROM corto WHERE corto.id = base.id)"
+    tabla("6. Exploratorio: el 5% más corto de su modalidad frente al resto de su celda",
+          [*columnas[:3], "Diferencia (puntos)", columnas[4]], [
+              fila(con, "Todas las modalidades", x=marcado.format("corto")),
+              fila(con, "Varias fases, desde la apertura", ambas, marcado.format("corto")),
+              fila(con, "Varias fases, desde la publicación más antigua", ambas, marcado.format("corto_antigua"))])
+    tabla("7. Exploratorio: procesos de varias fases en el 5% más corto, según la medida",
+          ["Desde la apertura", "Desde la más antigua", "Procesos", "Un solo oferente %"], con.execute(f"""
+              SELECT CASE WHEN corto = 1 THEN 'sí' ELSE 'no' END, CASE WHEN corto_antigua = 1 THEN 'sí' ELSE 'no' END,
+                     count(*), replace(round(100 * avg(uno), 1)::VARCHAR, '.', ',')
+              FROM base JOIN corto USING (id) WHERE {ambas} GROUP BY corto, corto_antigua ORDER BY corto DESC, corto_antigua DESC""").fetchall())

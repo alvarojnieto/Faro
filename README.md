@@ -33,7 +33,7 @@ El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica 
 - `reglas/`: una regla por archivo `.sql`. Cada una devuelve primero el id (`id_del_portafolio` o `id_contrato`) y una columna `porque` con la explicación. La primera línea declara el tipo: `-- Tipo: alerta` o `-- Tipo: calidad de datos` (una prueba lo exige).
 - `referencias/`: tablas de apoyo (SMMLV por año, modalidades competitivas). Cada `.csv` se carga como tabla con el mismo nombre.
 - `docs/`: sitio público estático (`index.html` sin dependencias, más los JSON que escribe `faro.py`). Sin nombres de proveedores. Para verlo: `python -m http.server --directory docs` y abrir http://localhost:8000.
-- `estudio/`: validación de cómo se mide el plazo para ofertar, con 6.640 procesos de todo el país.
+- `estudio/`: dos estudios con datos de todo el país. Uno valida [cómo se mide el plazo para ofertar](estudio/README.md); el otro mira [si un plazo corto coincide con tener un solo oferente](estudio/competencia.md).
 - `ESTADO_DEL_ARTE.md`: qué trabajos y herramientas parecidas existen, y qué aporta Faro.
 - `tests/`: cada regla se prueba con casos que deben marcarse y casos que no.
 
@@ -182,7 +182,7 @@ Las actualizaciones semanales de datos no son versiones: quedan en el historial 
 ## Siguientes pasos
 
 1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
-2. Estudiar si un plazo corto se relaciona con tener un solo oferente, ya con el plazo bien medido en todas las modalidades.
+2. Separar si el plazo corto reduce la competencia o si la competencia alarga el plazo. El [estudio](estudio/competencia.md) encontró que van juntos (4,2 puntos menos de único oferente al duplicar el plazo), pero falta saber qué procesos ampliaron el cierre con adendas.
 
 ## Datos
 

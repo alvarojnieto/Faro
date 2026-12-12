@@ -74,7 +74,7 @@ La exclusión de PILLAO tiene una razón válida: en mínima cuantía el plazo c
 
 > ¿Qué tan bien miden los datos abiertos de SECOP II el plazo real para presentar ofertas, y cómo cambian las conclusiones sobre competencia cuando se mide bien?
 
-La primera mitad ya tiene una respuesta inicial. La segunda es el siguiente paso: ver si los plazos cortos bien medidos coinciden con tener un solo oferente. Se puede responder con datos públicos, no acusa a nadie y sirve a quienes ya usan esa señal.
+Las dos mitades tienen una respuesta inicial. La fecha más antigua casi nunca es la apertura, pero al corregirla la relación general entre plazo y único oferente **no cambia**: con cualquiera de las dos medidas, más plazo va con menos procesos de un solo oferente. Lo que cambia es a qué procesos se señala: casi la mitad de los más cortos son otros ([estudio](estudio/competencia.md)). Falta separar causa y efecto. Se puede responder con datos públicos, no acusa a nadie y sirve a quienes ya usan esa señal.
 
 ## Pendiente por leer
 

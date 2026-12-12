@@ -1,5 +1,25 @@
 # ¿Un plazo corto coincide con tener un solo oferente?
 
+## Resultado
+
+Sí. Entre procesos parecidos de una misma entidad, cuando el plazo se duplica, el porcentaje con un solo oferente baja **4,2 puntos** (intervalo del 95%: 3,7 a 4,8). Sale de 390.104 procesos de 2.533 entidades de todo el país.
+
+- **Hipótesis 1, se sostiene.** Se ve en las cinco modalidades con más procesos. En licitación de obra va en la misma dirección, pero el intervalo incluye el cero.
+- **Hipótesis 2, no se sostiene.** Se esperaba un efecto más débil al medir el plazo desde la publicación más antigua. Salió parecido: 6,6 puntos, frente a 5,9 desde la apertura.
+- **Caldas.** Baja 7,1 puntos (4,8 a 9,3). En el resto del país, 4,2.
+
+Los porcentajes sin ajustar impresionan más: en mínima cuantía, 48,0% con un solo oferente en el quinto más corto y 25,2% en el más largo. Pero ahí se mezclan entidades y compras muy distintas.
+
+**Esto no prueba que el plazo corto cause la falta de competencia**, ni que haya algo indebido. Ver "Límites".
+
+## Qué cambia entonces al medir bien el plazo
+
+Esta parte es exploratoria: se hizo después de ver los resultados y no estaba en el plan.
+
+Para la conclusión general, casi nada: en la misma escala, las dos medidas dan el mismo efecto (2,4 y 2,3 puntos). Para saber **cuáles** procesos tuvieron poco plazo, cambia mucho. De los 5.691 procesos de varias fases en el 5% más corto, 2.649 (47%) no lo estarían con la fecha más antigua. Otros 2.562 parecerían cortos sin serlo.
+
+Los dos grupos en que las medidas no coinciden tienen un porcentaje parecido con un solo oferente (67,1% y 66,6%). Es decir, el tiempo del proyecto de pliego también va de la mano con la competencia, y la medida corregida **no predice mejor** el único oferente. Su ventaja es que mide el tiempo que de verdad hubo para ofertar.
+
 ## Plan de análisis
 
 Escrito y publicado el 2026-12-12 **antes** de cruzar las dos variables. El historial de git lo prueba: este archivo se subió sin resultados. Cualquier cambio posterior al plan se anota en "Desviaciones".
@@ -32,3 +52,104 @@ Se excluyen:
 4. Una tabla descriptiva: porcentaje con un solo oferente según el quinto de plazo dentro de cada modalidad.
 
 **Qué no se podrá concluir.** Es una asociación, no una causa. Una entidad puede dar poco plazo porque ya sabe que hay pocos proveedores, o porque la compra es sencilla. Tampoco dice nada sobre la intención de nadie.
+
+## Límites
+
+- **Puede ir al revés.** Se usa la fecha de cierre final. Si hay muchos interesados y preguntas, la entidad suele ampliar el plazo con una adenda: ahí la competencia alarga el plazo, no al contrario. Los datos abiertos no traen el cierre original, así que no se pudo separar.
+- **Faltan variables.** Dos compras de la misma entidad, modalidad, año y valor pueden ser muy distintas: una puede tener diez proveedores posibles y otra uno.
+- **El conteo de oferentes es el que publica SECOP.** En una muestra de 1.500 procesos de Caldas coincidió con el conjunto de proponentes en 1.492.
+- **El plazo tiene error.** Fuera de Caldas, la apertura acierta el día exacto en el 83% de los casos ([validación](README.md)).
+- **La relación no es nueva.** Hay trabajos que incluyen el tiempo de publicación al estudiar la competencia en [Grecia](https://doi.org/10.1108/JOPP-05-2022-0025) y [Eslovenia](https://www.oecd.org/en/publications/maximising-the-benefits-of-effective-competition-in-public-procurement-in-slovenia_c1e5d31f-en/full-report/regression-results_dc8e8f9b.html). No encontré uno con datos de SECOP, en una búsqueda corta.
+
+## Desviaciones del plan
+
+- La regresión por modalidad no se reporta cuando hay menos de 30 entidades. Solo afecta al concurso de méritos con precalificación (2 procesos comparables).
+- Las tablas 5, 6 y 7 se agregaron después de ver las demás.
+
+## Repetirlo
+
+```
+uv run estudio/datos_competencia.py   # unos 30 minutos
+uv run estudio/competencia.py         # imprime las tablas de abajo
+```
+
+El cálculo está probado en `tests/test_competencia.py` y se comparó con `statsmodels`: mismo coeficiente y mismo error, con datos inventados.
+
+## Tablas
+
+"Procesos comparables" son los que tienen al menos otro proceso en su celda.
+
+**Qué procesos entran**
+
+|  | Procesos |
+|---|---|
+| Adjudicados | 433918 |
+| Sin oferentes registrados | 13874 |
+| Con oferentes, menor cuantía sin manifestación | 2855 |
+| Con oferentes, sin plazo válido | 941 |
+| Analizados | 416248 |
+
+**1. Cambio en el porcentaje con un solo oferente cuando el plazo se duplica**
+
+|  | Procesos comparables | Entidades | Cambio al duplicar el plazo (puntos) | Intervalo del 95% |
+|---|---|---|---|---|
+| Todas las modalidades | 390104 | 2533 | -4,25 | -4,83 a -3,67 |
+| Mínima cuantía | 288193 | 2488 | -3,73 | -4,38 a -3,09 |
+| Selección Abreviada de Menor Cuantía | 44514 | 1290 | -7,68 | -8,96 a -6,40 |
+| Selección abreviada subasta inversa | 33594 | 1072 | -5,11 | -6,41 a -3,82 |
+| Concurso de méritos abierto | 10696 | 568 | -5,00 | -7,20 a -2,80 |
+| Licitación pública | 7895 | 502 | -5,88 | -8,73 a -3,02 |
+| Licitación pública Obra Publica | 4946 | 385 | -2,22 | -4,52 a +0,08 |
+| Seleccion Abreviada Menor Cuantia Sin Manifestacion Interes | 264 | 64 | -1,89 | -13,29 a +9,50 |
+| Concurso de méritos con precalificación | 2 | 1 | muy pocos casos |  |
+
+**2. Procesos de varias fases, según cómo se mida el plazo (los mismos procesos)**
+
+|  | Procesos comparables | Entidades | Cambio al duplicar el plazo (puntos) | Intervalo del 95% |
+|---|---|---|---|---|
+| Desde la apertura (Faro) | 102585 | 1507 | -5,92 | -6,78 a -5,06 |
+| Desde la publicación más antigua | 102585 | 1507 | -6,61 | -7,63 a -5,58 |
+
+**3. Caldas y el resto del país**
+
+|  | Procesos comparables | Entidades | Cambio al duplicar el plazo (puntos) | Intervalo del 95% |
+|---|---|---|---|---|
+| Caldas | 11760 | 80 | -7,06 | -9,33 a -4,78 |
+| Resto del país | 378342 | 2454 | -4,17 | -4,77 a -3,57 |
+
+**4. Porcentaje con un solo oferente por quinto de plazo (horas hábiles), sin ajustar**
+
+| Modalidad | El más corto | 2 | 3 | 4 | El más largo |
+|---|---|---|---|---|---|
+| Mínima cuantía | 48,0% (1–21 h, n=71605) | 44,2% (22–27 h, n=52099) | 37,1% (28–32 h, n=54745) | 30,3% (33–42 h, n=58321) | 25,2% (43–1302 h, n=57184) |
+| Selección Abreviada de Menor Cuantía | 70,4% (4–43 h, n=10484) | 53,3% (44–56 h, n=10069) | 41,6% (57–69 h, n=10293) | 33,9% (70–84 h, n=9582) | 26,9% (85–1230 h, n=10043) |
+| Selección abreviada subasta inversa | 54,8% (2–33 h, n=7939) | 39,0% (34–46 h, n=7671) | 28,1% (47–58 h, n=8149) | 22,7% (59–72 h, n=7636) | 19,2% (73–1046 h, n=7562) |
+| Concurso de méritos abierto | 59,0% (1–34 h, n=2830) | 41,8% (35–50 h, n=2864) | 26,9% (51–64 h, n=2691) | 18,6% (65–88 h, n=2791) | 10,4% (89–1415 h, n=2780) |
+| Licitación pública | 68,6% (12–60 h, n=2242) | 47,2% (61–73 h, n=2203) | 35,1% (74–91 h, n=2193) | 28,6% (92–112 h, n=2211) | 23,2% (113–1165 h, n=2084) |
+| Licitación pública Obra Publica | 29,0% (30–62 h, n=1457) | 20,8% (63–80 h, n=1477) | 15,5% (81–93 h, n=1312) | 14,5% (94–117 h, n=1394) | 9,5% (118–1839 h, n=1408) |
+| Seleccion Abreviada Menor Cuantia Sin Manifestacion Interes | 56,6% (2–32 h, n=212) | 50,6% (33–42 h, n=172) | 44,4% (43–53 h, n=187) | 40,0% (54–70 h, n=170) | 28,0% (71–283 h, n=182) |
+| Concurso de méritos con precalificación | 0,0% (22–22 h, n=1) | 50,0% (30–30 h, n=2) |  | 0,0% (35–35 h, n=1) | 0,0% (41–58 h, n=2) |
+
+**5. Exploratorio: las dos medidas en la misma escala (cambio por una desviación típica dentro de la celda)**
+
+|  | Procesos comparables | Entidades | Cambio (puntos) | Intervalo del 95% |
+|---|---|---|---|---|
+| Desde la apertura (Faro) | 102585 | 1507 | -2,35 | -2,69 a -2,01 |
+| Desde la publicación más antigua | 102585 | 1507 | -2,28 | -2,63 a -1,92 |
+
+**6. Exploratorio: el 5% más corto de su modalidad frente al resto de su celda**
+
+|  | Procesos comparables | Entidades | Diferencia (puntos) | Intervalo del 95% |
+|---|---|---|---|---|
+| Todas las modalidades | 390104 | 2533 | +5,02 | +3,94 a +6,10 |
+| Varias fases, desde la apertura | 102585 | 1507 | +7,03 | +5,26 a +8,81 |
+| Varias fases, desde la publicación más antigua | 102585 | 1507 | +5,66 | +3,85 a +7,47 |
+
+**7. Exploratorio: procesos de varias fases en el 5% más corto, según la medida**
+
+| Desde la apertura | Desde la más antigua | Procesos | Un solo oferente % |
+|---|---|---|---|
+| sí | sí | 3042 | 76,3 |
+| sí | no | 2649 | 67,1 |
+| no | sí | 2562 | 66,6 |
+| no | no | 115506 | 35,7 |
