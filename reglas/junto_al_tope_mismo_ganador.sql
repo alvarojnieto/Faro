@@ -33,9 +33,9 @@ topes AS (
     JOIN (SELECT unnest([28, 45, 65, 85, 100]) AS tramo) t ON abs(m.max_smmlv - t.tramo) / t.tramo < 0.02
 ),
 ganadores AS (
-    SELECT DISTINCT proceso_de_compra AS id_del_portafolio, documento_proveedor AS ganador
+    SELECT DISTINCT proceso_de_compra AS id_del_portafolio, proveedor(documento_proveedor) AS ganador
     FROM contratos
-    WHERE documento_proveedor IS NOT NULL
+    WHERE proveedor(documento_proveedor) IS NOT NULL
 ),
 junto AS (
     SELECT mc.*, g.ganador, t.tramo, t.tope

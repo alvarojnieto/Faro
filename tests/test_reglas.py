@@ -221,9 +221,9 @@ def test_ganador_recurrente(con):
     con.executemany(
         "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
         "proveedores_unicos_con, fecha_de_publicacion_del, nit_entidad) VALUES (?, ?, ?, ?, ?, ?, 'mismo_nit')", procesos)
-    con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, 'X')",
+    con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, '1000001')",
                     [(f"c_{p[0]}", p[0]) for p in procesos])
-    con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_z', 'e3_lotes', 'Z')")
+    con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_z', 'e3_lotes', '1000002')")
     filas = ejecutar(con, "ganador_recurrente").fetchall()
     assert {f[0] for f in filas} == {f"e1_2025_{i}" for i in range(5)} | {f"e3_2025_{i}" for i in range(4)} | {"e3_lotes"}
     assert filas[0][5] == "El ganador de este proceso ganó 5 procesos competitivos de un solo oferente en esta entidad en 2025"
@@ -234,22 +234,22 @@ def test_junto_al_tope_mismo_ganador(con):
     tope = 28 * 1_750_905  # tramo de 28 SMMLV en 2026
     procesos = [
         # Entidad 1 (demuestra su tope: adjudicó exactamente 28 SMMLV).
-        ("demuestra_tope", "1", "W", tope, "2026-01-15"),
-        ("x_marzo_1", "1", "X", 0.97 * tope, "2026-03-01"),
-        ("x_marzo_20", "1", "X", 0.99 * tope, "2026-03-20"),  # mismo ganador, 19 días después: ambos se marcan
-        ("x_junio", "1", "X", 0.97 * tope, "2026-06-01"),     # más de 30 días de los otros
-        ("z_solo", "1", "Z", 0.98 * tope, "2026-03-05"),      # otro ganador, solo
-        ("x_lejos_del_tope", "1", "X", 0.50 * tope, "2026-03-10"),
+        ("demuestra_tope", "1", "1000003", tope, "2026-01-15"),
+        ("x_marzo_1", "1", "1000001", 0.97 * tope, "2026-03-01"),
+        ("x_marzo_20", "1", "1000001", 0.99 * tope, "2026-03-20"),  # mismo ganador, 19 días después: ambos se marcan
+        ("x_junio", "1", "1000001", 0.97 * tope, "2026-06-01"),     # más de 30 días de los otros
+        ("z_solo", "1", "1000002", 0.98 * tope, "2026-03-05"),      # otro ganador, solo
+        ("x_lejos_del_tope", "1", "1000001", 0.50 * tope, "2026-03-10"),
         # Entidad 2: X tiene uno junto al tope, pero solo uno en esa entidad.
-        ("e2_demuestra", "2", "W", tope, "2026-01-15"),
-        ("e2_x", "2", "X", 0.97 * tope, "2026-03-02"),
+        ("e2_demuestra", "2", "1000003", tope, "2026-01-15"),
+        ("e2_x", "2", "1000001", 0.97 * tope, "2026-03-02"),
         # Entidad 3: nunca llega a un tramo (máximo ~17 SMMLV), así que no se deduce su tope.
-        ("e3_a", "3", "X", 30_000_000, "2026-03-01"),
-        ("e3_b", "3", "X", 30_000_000, "2026-03-05"),
+        ("e3_a", "3", "1000001", 30_000_000, "2026-03-01"),
+        ("e3_b", "3", "1000001", 30_000_000, "2026-03-05"),
         # Entidad 4: proceso por lotes con ganadores Q y X; X tiene otro junto al tope 10 días después.
-        ("e4_demuestra", "4", "W", tope, "2026-01-15"),
-        ("e4_lotes", "4", "Q", 0.98 * tope, "2026-04-01"),
-        ("e4_x", "4", "X", 0.97 * tope, "2026-04-11"),
+        ("e4_demuestra", "4", "1000003", tope, "2026-01-15"),
+        ("e4_lotes", "4", "1000004", 0.98 * tope, "2026-04-01"),
+        ("e4_x", "4", "1000001", 0.97 * tope, "2026-04-11"),
     ]
     con.executemany(
         "INSERT INTO procesos (id_del_portafolio, codigo_entidad, modalidad_de_contratacion, adjudicado, "
@@ -257,7 +257,7 @@ def test_junto_al_tope_mismo_ganador(con):
         [(p, nit, mc, v, f) for p, nit, _, v, f in procesos])
     con.executemany("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES (?, ?, ?)",
                     [(f"c_{p}", p, g) for p, _, g, _, _ in procesos])
-    con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_x', 'e4_lotes', 'X')")
+    con.execute("INSERT INTO contratos (id_contrato, proceso_de_compra, documento_proveedor) VALUES ('c_lote_x', 'e4_lotes', '1000001')")
     filas = ejecutar(con, "junto_al_tope_mismo_ganador").fetchall()
     assert {f[0] for f in filas} == {"x_marzo_1", "x_marzo_20", "e4_lotes", "e4_x"}
     assert "97% del tope de mínima cuantía de la entidad (28 SMMLV)" in dict((f[0], f[4]) for f in filas)["x_marzo_1"]
@@ -269,3 +269,17 @@ def test_verificar_referencias(con):
     con.execute("INSERT INTO contratos (id_contrato, fecha_de_firma) VALUES ('futuro', '2031-01-15')")
     with pytest.raises(SystemExit, match="smmlv.csv, festivos.csv no cubre"):
         verificar_referencias(con)
+
+
+@pytest.mark.parametrize("documento, esperado", [
+    ("900123456", "900123456"),
+    ("900.123.456-7", "900123456"),
+    ("9001234567", "900123456"),
+    # Una cédula de 10 dígitos no trae dígito de verificación.
+    ("1053123456", "1053123456"),
+    ("No Definido", None),
+    ("0000", None),
+    (None, None),
+])
+def test_proveedor_escrito_de_varias_formas(con, documento, esperado):
+    assert con.execute("SELECT proveedor(?)", [documento]).fetchall() == [(esperado,)]

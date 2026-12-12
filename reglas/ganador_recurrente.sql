@@ -21,10 +21,10 @@ WITH portafolios AS (
     HAVING bool_or(adjudicado = 'Si') AND max(proveedores_unicos_con) = 1
 ),
 con_ganador AS (
-    SELECT DISTINCT p.*, c.documento_proveedor AS ganador
+    SELECT DISTINCT p.*, proveedor(c.documento_proveedor) AS ganador
     FROM portafolios p
     JOIN contratos c ON c.proceso_de_compra = p.id_del_portafolio
-    WHERE c.documento_proveedor IS NOT NULL
+    WHERE proveedor(c.documento_proveedor) IS NOT NULL
 ),
 recurrencia AS (
     SELECT *, count(*) OVER (PARTITION BY codigo_entidad, ganador, anio) AS victorias

@@ -17,6 +17,11 @@ DATOS = RAIZ / "data"
 def conectar(datos=DATOS):
     """Conexión con referencias/*.csv como tablas. Con datos=None, las tablas de SECOP las crea quien llama (pruebas)."""
     con = duckdb.connect()
+    # El mismo proveedor aparece como 900123456, 900.123.456-7 o 9001234567. Se dejan solo los dígitos y, en los NIT de
+    # empresa (empiezan por 8 o 9), se quita el dígito de verificación. "No Definido", "0" y similares quedan en NULL.
+    con.execute("""CREATE MACRO proveedor(documento) AS (
+        SELECT CASE WHEN length(d) < 6 THEN NULL WHEN length(d) = 10 AND d[1] IN ('8', '9') THEN d[:9] ELSE d END
+        FROM (SELECT regexp_replace(documento::VARCHAR, '[^0-9]', '', 'g') AS d))""")
     for csv in (RAIZ / "referencias").glob("*.csv"):
         con.execute(f"CREATE TABLE {csv.stem} AS SELECT * FROM read_csv('{csv.as_posix()}')")
     if datos:

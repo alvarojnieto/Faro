@@ -76,7 +76,7 @@ Un solo oferente es muy común en Caldas (38% en mínima cuantía, 40% en licita
 | Con 2 alertas | 811 |
 | Con 1 alerta | 3.853 |
 
-Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. "2 alertas" significa entonces un solo oferente más otra señal (plazo corto o ganador recurrente).
+Las alertas no son independientes: `ganador_recurrente` solo mira procesos de un solo oferente, así que todo proceso con esa alerta también tiene `unico_oferente`. En la práctica, "2 alertas" casi siempre significa un solo oferente más otra señal: solo 5 de los 904 procesos con 2 alertas o más tuvieron varios oferentes.
 
 ### Por entidad
 
@@ -127,16 +127,13 @@ La Dorada también compra junto al tope: su adjudicación máxima de mínima cua
 - **Son compras pequeñas y variadas**: implementos deportivos, vestuario, lavado de vehículos, logística de eventos, transporte escolar rural, alquiler de un sitio campestre. En Villamaría los 4 casos son contratos de personal para Centros de Desarrollo Infantil, publicados un jueves en la noche con cierre el lunes.
 - **La página de SECOP no basta para decir si hay algo irregular.** Muestra la convocatoria, no si el ganador estaba definido de antemano.
 
-Lo que sí mostró el cruce con los contratos (cifras agregadas, sin nombres):
+**¿Los ganan siempre los mismos?** Para saberlo, cada entidad se compara consigo misma: se toma al azar la misma cantidad de sus procesos de un solo oferente y se mira qué parte ganan sus 5 principales proveedores (`uv run revision/concentracion.py`, mínima cuantía, corte del 2026-12-12).
 
-| Mínima cuantía | Procesos | Ganadores distintos | % de los 5 que más ganan | Máx. de un ganador |
-|---|---|---|---|---|
-| **La Dorada, con 2 alertas** | 101 | 28 | **49,5%** | **15** |
-| La Dorada, sin 2 alertas | 257 | 106 | 30,4% | 22 |
-| Resto de Caldas, con 2 alertas | 115 | 101 | 10,4% | 3 |
-| Resto de Caldas, sin 2 alertas | 9.219 | 2.564 | 6,8% | 179 |
+- En La Dorada, 5 proveedores ganaron el 50% de los 100 procesos con las 2 alertas. Al azar sería el 41%. La diferencia es moderada y difícil de atribuir a la suerte (p = 0,005).
+- En las otras 6 entidades con 8 casos o más no hay una diferencia clara. La más llamativa es la de Manizales, pero son solo 8 procesos.
+- En general, La Dorada no es de las más concentradas: es la 8.ª de 31 entidades si se comparan 100 procesos de cada una. Las primeras son Viterbo (67%) y Pensilvania (52%).
 
-En La Dorada, la mitad de los procesos con plazo corto y un solo oferente los ganaron 5 proveedores. En el resto de Caldas esos procesos están repartidos entre casi tantos ganadores como procesos. Es decir: en La Dorada el plazo corto con un solo oferente coincide con ganadores recurrentes; en el resto de Caldas, no.
+Un municipio pequeño puede tener pocos proveedores para escoger, así que la concentración tampoco prueba nada por sí sola.
 
 Lección de esta primera regla: con el tope legal estricto (100 SMMLV) salían 51 contratos, pero 48 lo superaban solo entre 1,0 y 1,5 veces, que es lo que se explica por las adiciones legales de hasta el 50%. Una regla ingenua habría marcado 48 falsos positivos.
 
@@ -165,6 +162,10 @@ Los contratos de valor $0 no se marcan como error: la mayoría son comodatos, ar
 
 **La fecha de apertura sí estaba en los datos abiertos.** Hasta la versión 0.2.0 este README decía que no, y por eso `plazo_corto` solo miraba mínima cuantía. El error fue buscarla en una columna: está en las filas de cada fase (ver [estudio/README.md](estudio/README.md)).
 
+**La concentración de La Dorada estaba exagerada.** Hasta la versión 0.5.0 este README comparaba el 49,5% de La Dorada con el 10,4% del "resto de Caldas". Era una comparación injusta: una sola entidad contra muchas juntas, donde los ganadores siempre se ven más repartidos. Comparada consigo misma, la diferencia es de 50% frente a 41%.
+
+**El mismo proveedor escrito de varias formas.** 132 proveedores aparecían con dos o más documentos distintos (con puntos, con guion o con el dígito de verificación pegado), y las reglas los contaban por separado. Ahora se unifican con `proveedor()` en `faro.py`. Con los datos del 2026-12-12 no cambió ninguna alerta.
+
 ## Alertas descartadas
 
 **Inicio del contrato más de 30 días antes de la firma** (155 contratos). Ejecutar antes de firmar es irregular, pero casi todos los casos son de los primeros años de SECOP II en Caldas: 4,6% de los contratos firmados en 2018, 5,3% en 2019, 0,8% en 2020 y solo 2 contratos entre 2022 y 2026. No hay errores de año (ningún caso con el mismo día y mes en otro año). Lo más probable es que, mientras se adaptaban a la plataforma, las entidades registraran los contratos tarde, y la "firma" en SECOP sea la fecha del registro. La alerta marcaría ese efecto de adopción, no un riesgo de contratación.
@@ -183,6 +184,10 @@ Las actualizaciones semanales de datos no son versiones: quedan en el historial 
 
 1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
 2. Buscar una forma de probar si el plazo corto reduce la competencia. El [estudio](estudio/competencia.md) encontró que van juntos (4,2 puntos menos de único oferente al duplicar el plazo; 3,4 sin los procesos con adendas), pero eso no prueba que uno cause el otro.
+3. Revisar a mano una muestra de `ganador_recurrente` y otra de `junto_al_tope_mismo_ganador`. Hasta ahora solo se han revisado `plazo_corto` y `unico_oferente`.
+4. Ajustar `ganador_recurrente` al tamaño de la entidad: 5 victorias en un año no significan lo mismo en una que adjudica 20 procesos que en una que adjudica 200.
+5. Que otra persona revise las mismas muestras sin ver los resultados.
+6. Recalcular el índice de VigIA con el plazo corregido, usando sus datos públicos, para saber cuánto cambia.
 
 ## Datos
 
