@@ -11,6 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent.parent))
 from faro import conectar  # noqa: E402
 
 PROCESOS = pathlib.Path(__file__).parent.parent / "data" / "estudio" / "competencia.parquet"
+ADENDAS = PROCESOS.with_name("adendas.csv")
 MENOR = "Selección Abreviada de Menor Cuantía"
 
 
@@ -153,3 +154,21 @@ if __name__ == "__main__":
               SELECT CASE WHEN corto = 1 THEN 'sí' ELSE 'no' END, CASE WHEN corto_antigua = 1 THEN 'sí' ELSE 'no' END,
                      count(*), replace(round(100 * avg(uno), 1)::VARCHAR, '.', ',')
               FROM base JOIN corto USING (id) WHERE {ambas} GROUP BY corto, corto_antigua ORDER BY corto DESC, corto_antigua DESC""").fetchall())
+
+    # Segunda parte del plan: ¿la relación es por las ampliaciones del plazo, que se hacen con adenda?
+    con.execute(f"CREATE TABLE adendas AS SELECT * FROM read_csv('{ADENDAS.as_posix()}')")
+    con_adenda, sin_adenda = "id IN (FROM adendas)", "id NOT IN (FROM adendas)"
+    minima = "modalidad = 'Mínima cuantía'"
+    tabla("8. Con y sin adenda: cambio cuando el plazo se duplica", columnas, [
+        fila(con, "Todos"),
+        fila(con, "Sin adenda", sin_adenda),
+        fila(con, "Con adenda", con_adenda),
+        fila(con, "Mínima cuantía, todos", minima),
+        fila(con, "Mínima cuantía, sin adenda", f"{minima} AND {sin_adenda}"),
+        fila(con, "Otras modalidades, todos", f"NOT {minima}"),
+        fila(con, "Otras modalidades, sin adenda", f"NOT {minima} AND {sin_adenda}")])
+    tabla("9. Procesos con adenda según cuántos oferentes tuvieron", ["Modalidad", "Oferentes", "Procesos", "Con adenda %"],
+          con.execute(f"""
+              SELECT CASE WHEN {minima} THEN 'Mínima cuantía' ELSE 'Otras' END, CASE WHEN uno = 1 THEN 'uno' ELSE 'varios' END,
+                     count(*), replace(round(100 * avg(({con_adenda})::INT), 1)::VARCHAR, '.', ',')
+              FROM base GROUP BY 1, 2 ORDER BY 1, 2""").fetchall())

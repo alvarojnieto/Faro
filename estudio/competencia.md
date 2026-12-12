@@ -2,7 +2,7 @@
 
 ## Resultado
 
-Sí. Entre procesos parecidos de una misma entidad, cuando el plazo se duplica, el porcentaje con un solo oferente baja **4,2 puntos** (intervalo del 95%: 3,7 a 4,8). Sale de 390.104 procesos de 2.533 entidades de todo el país.
+Sí. Entre procesos parecidos de una misma entidad, cuando el plazo se duplica, el porcentaje con un solo oferente baja **4,2 puntos** (intervalo del 95%: 3,7 a 4,8). Sale de 390.104 procesos de 2.533 entidades de todo el país. Sin contar los procesos con adendas, que pudieron ampliar el plazo, baja **3,4 puntos**.
 
 - **Hipótesis 1, se sostiene.** Se ve en las cinco modalidades con más procesos. En licitación de obra va en la misma dirección, pero el intervalo incluye el cero.
 - **Hipótesis 2, no se sostiene.** Se esperaba un efecto más débil al medir el plazo desde la publicación más antigua. Salió parecido: 6,6 puntos, frente a 5,9 desde la apertura.
@@ -72,11 +72,20 @@ Escrito y publicado el 2026-12-12, después de conocer los resultados de arriba 
 
 ### Resultado
 
-Pendiente.
+**Las ampliaciones no alcanzan para explicar la relación.** En los procesos sin adenda, duplicar el plazo va con 3,4 puntos menos de único oferente (2,8 a 4,1). Con todos eran 4,2: se mantiene el 81%, por encima de la mitad que fijaba el plan.
+
+| | Todos | Sin adenda |
+|---|---|---|
+| Todas las modalidades | 4,2 | 3,4 |
+| Mínima cuantía | 3,7 | 3,1 |
+| Otras modalidades | 6,0 | 5,2 |
+
+El mecanismo contrario sí existe: tienen adenda el 42,5% de los procesos con varios oferentes y el 23,4% de los que tuvieron uno (en modalidades distintas a mínima cuantía). Por eso la cifra sin adendas es la más prudente para citar.
 
 ## Límites
 
-- **Puede ir al revés.** Se usa la fecha de cierre final. Si hay muchos interesados y preguntas, la entidad suele ampliar el plazo con una adenda: ahí la competencia alarga el plazo, no al contrario. Los datos abiertos no traen el cierre original, así que no se pudo separar.
+- **Sigue sin ser una causa.** Las ampliaciones explican solo una parte, pero la entidad puede fijar un plazo corto desde el principio porque ya sabe que hay un solo proveedor posible.
+- **Las adendas se detectan por el nombre del archivo.** Puede haber ampliaciones con otro nombre, y adendas que no tocaron el plazo.
 - **Faltan variables.** Dos compras de la misma entidad, modalidad, año y valor pueden ser muy distintas: una puede tener diez proveedores posibles y otra uno.
 - **El conteo de oferentes es el que publica SECOP.** En una muestra de 1.500 procesos de Caldas coincidió con el conjunto de proponentes en 1.492.
 - **El plazo tiene error.** Fuera de Caldas, la apertura acierta el día exacto en el 83% de los casos ([validación](README.md)).
@@ -85,7 +94,7 @@ Pendiente.
 ## Desviaciones del plan
 
 - La regresión por modalidad no se reporta cuando hay menos de 30 entidades. Solo afecta al concurso de méritos con precalificación (2 procesos comparables).
-- Las tablas 5, 6 y 7 se agregaron después de ver las demás.
+- Las tablas 5, 6 y 7 se agregaron después de ver las demás. Las tablas 8 y 9 siguen el plan de la segunda parte.
 
 ## Repetirlo
 
@@ -174,3 +183,24 @@ El cálculo está probado en `tests/test_competencia.py` y se comparó con `stat
 | sí | no | 2649 | 67,1 |
 | no | sí | 2562 | 66,6 |
 | no | no | 115506 | 35,7 |
+
+**8. Con y sin adenda: cambio cuando el plazo se duplica**
+
+|  | Procesos comparables | Entidades | Cambio al duplicar el plazo (puntos) | Intervalo del 95% |
+|---|---|---|---|---|
+| Todos | 390104 | 2533 | -4,25 | -4,83 a -3,67 |
+| Sin adenda | 313055 | 2472 | -3,44 | -4,09 a -2,80 |
+| Con adenda | 57478 | 1508 | -2,23 | -3,12 a -1,34 |
+| Mínima cuantía, todos | 288193 | 2488 | -3,73 | -4,38 a -3,09 |
+| Mínima cuantía, sin adenda | 250749 | 2436 | -3,12 | -3,82 a -2,42 |
+| Otras modalidades, todos | 101911 | 1477 | -6,00 | -6,87 a -5,13 |
+| Otras modalidades, sin adenda | 62306 | 1367 | -5,16 | -6,30 a -4,02 |
+
+**9. Procesos con adenda según cuántos oferentes tuvieron**
+
+| Modalidad | Oferentes | Procesos | Con adenda % |
+|---|---|---|---|
+| Mínima cuantía | uno | 109803 | 8,7 |
+| Mínima cuantía | varios | 184151 | 15,0 |
+| Otras | uno | 46340 | 23,4 |
+| Otras | varios | 75954 | 42,5 |

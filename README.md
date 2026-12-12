@@ -182,7 +182,7 @@ Las actualizaciones semanales de datos no son versiones: quedan en el historial 
 ## Siguientes pasos
 
 1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
-2. Separar si el plazo corto reduce la competencia o si la competencia alarga el plazo. El [estudio](estudio/competencia.md) encontró que van juntos (4,2 puntos menos de único oferente al duplicar el plazo), pero falta saber qué procesos ampliaron el cierre con adendas.
+2. Buscar una forma de probar si el plazo corto reduce la competencia. El [estudio](estudio/competencia.md) encontró que van juntos (4,2 puntos menos de único oferente al duplicar el plazo; 3,4 sin los procesos con adendas), pero eso no prueba que uno cause el otro.
 
 ## Datos
 
