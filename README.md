@@ -33,6 +33,7 @@ El workflow `Actualizar datos` hace esto cada lunes en GitHub Actions y publica 
 - `reglas/`: una regla por archivo `.sql`. Cada una devuelve primero el id (`id_del_portafolio` o `id_contrato`) y una columna `porque` con la explicación. La primera línea declara el tipo: `-- Tipo: alerta` o `-- Tipo: calidad de datos` (una prueba lo exige).
 - `referencias/`: tablas de apoyo (SMMLV por año, modalidades competitivas). Cada `.csv` se carga como tabla con el mismo nombre.
 - `docs/`: sitio público estático (`index.html` sin dependencias, más los JSON que escribe `faro.py`). Sin nombres de proveedores. Para verlo: `python -m http.server --directory docs` y abrir http://localhost:8000.
+- `ESTADO_DEL_ARTE.md`: qué trabajos y herramientas parecidas existen, y qué aporta Faro.
 - `tests/`: cada regla se prueba con casos que deben marcarse y casos que no.
 
 ## Reglas
@@ -177,7 +178,7 @@ Las actualizaciones semanales de datos no son versiones: quedan en el historial 
 ## Siguientes pasos
 
 1. Agregar el SMMLV de 2027 en `referencias/smmlv.csv` cuando se decrete (a más tardar el 30 de diciembre de 2026). Hasta entonces, la actualización semanal fallará a propósito en cuanto aparezcan contratos de 2027: `faro.py` se niega a correr si las referencias no cubren el año de los datos.
-2. Revisar el estado del arte: U. del Rosario (adiciones), Uniandes DT 120, Fedesarrollo.
+2. Comprobar con más procesos cuánto se equivoca el plazo medido en datos abiertos cuando hay varias fases, que es el posible aporte principal (ver [ESTADO_DEL_ARTE.md](ESTADO_DEL_ARTE.md)).
 
 ## Datos
 
