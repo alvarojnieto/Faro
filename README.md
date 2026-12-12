@@ -6,6 +6,8 @@ Alertas explicables sobre la contratación pública en Caldas (SECOP II).
 
 Faro **no acusa**: señala procesos con características que vale la pena revisar y explica por qué. Una alerta no es una prueba de corrupción.
 
+Para corregir un dato o aclarar un proceso: nieto0930@gmail.com.
+
 ## Principios
 
 1. **Alertas, no veredictos.** Nunca se usa la palabra "corrupción" sobre un contrato o una persona.
